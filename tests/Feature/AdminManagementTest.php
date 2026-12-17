@@ -51,6 +51,16 @@ class AdminManagementTest extends TestCase
         $this->assertNotNull($field->fresh());
     }
 
+    public function test_admin_mcq_list_handles_questions_without_subject_or_field(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $mcq = Mcq::factory()->create(['subject_id' => null]);
+
+        $response = $this->actingAs($admin)->get(route('admin.mcqs.index'));
+
+        $response->assertOk()->assertSee($mcq->question)->assertSee('—');
+    }
+
     public function test_admin_can_import_csv_questions_using_normalized_taxonomy(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
