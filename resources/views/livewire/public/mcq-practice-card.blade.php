@@ -18,8 +18,13 @@
     <div class="mt-4 grid gap-2 sm:grid-cols-2">
         @foreach($mcq->options as $option)
             @php($isSelected = $selectedOptionId === $option->id)
-            <button type="button" wire:click="selectAnswer({{ $option->id }})" @disabled($answerIsCorrect) aria-pressed="{{ $isSelected ? 'true' : 'false' }}" @class(['flex w-full items-start gap-2 rounded-xl border px-4 py-3 text-left text-sm transition', 'cursor-not-allowed' => $answerIsCorrect, 'border-slate-100 bg-slate-50 text-slate-700 hover:border-brand-300 hover:bg-brand-50' => $selectedOptionId === null, 'border-green-400 bg-green-100 font-semibold text-green-950' => $answerIsCorrect && $isSelected, 'border-red-400 bg-red-100 font-semibold text-red-950' => $isSelected && ! $answerIsCorrect])>
-                <strong class="shrink-0 text-brand-700">{{ $option->label }}.</strong><span>{{ $option->text }}</span>
+            <button type="button" wire:click="selectAnswer({{ $option->id }})" @disabled($answerIsCorrect) aria-pressed="{{ $isSelected ? 'true' : 'false' }}" @class(['flex w-full items-center gap-2 rounded-xl border px-4 py-3 text-left text-sm transition', 'cursor-not-allowed' => $answerIsCorrect, 'border-slate-100 bg-slate-50 text-slate-700 hover:border-brand-300 hover:bg-brand-50' => $selectedOptionId === null, 'border-green-400 bg-green-100 font-semibold text-green-950' => $answerIsCorrect && $isSelected, 'border-red-400 bg-red-100 font-semibold text-red-950' => $isSelected && ! $answerIsCorrect])>
+                <strong class="shrink-0 text-brand-700">{{ $option->label }}.</strong><span class="min-w-0 flex-1">{{ $option->text }}</span>
+                @if($answerIsCorrect && $isSelected)
+                    <span class="shrink-0 text-green-600" aria-label="Correct answer"><svg class="size-8" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="currentColor"/><path d="m8.5 16.3 5 5L24 10.8" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Correct answer selected</span></span>
+                @elseif($isSelected && ! $answerIsCorrect)
+                    <span class="shrink-0 text-red-600" aria-label="Incorrect answer"><svg class="size-8" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="currentColor"/><path d="m10 10 12 12M22 10 10 22" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg><span class="sr-only">Incorrect answer selected</span></span>
+                @endif
             </button>
         @endforeach
     </div>

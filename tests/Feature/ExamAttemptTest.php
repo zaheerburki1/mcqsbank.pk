@@ -84,12 +84,15 @@ class ExamAttemptTest extends TestCase
             ->call('selectAnswer', $wrongOptions[0]->id)
             ->assertSee('Incorrect Answer! Try Again.')
             ->assertSeeHtml('bg-red-100')
+            ->assertSeeHtml('aria-label="Incorrect answer"')
             ->assertDontSeeHtml('bg-green-100')
             ->call('selectAnswer', $wrongOptions[1]->id)
             ->assertSee('Incorrect Answer! Try Again.')
             ->call('selectAnswer', $correctOption->id)
             ->assertSee('Correct Answer!')
             ->assertSeeHtml('bg-green-100')
+            ->assertSeeHtml('aria-label="Correct answer"')
+            ->assertDontSeeHtml('aria-label="Incorrect answer"')
             ->assertSeeHtml('disabled');
     }
 
@@ -124,6 +127,7 @@ class ExamAttemptTest extends TestCase
                 ->assertSee('Incorrect Answer!')
                 ->assertSee('Try Again.')
                 ->assertSeeHtml('bg-red-100')
+                ->assertSeeHtml('aria-label="Incorrect answer"')
                 ->assertDontSeeHtml('bg-green-100')
                 ->assertDontSeeHtml('disabled');
 
@@ -133,6 +137,8 @@ class ExamAttemptTest extends TestCase
         $component->call('selectPracticeAnswer', $mcq->id, $correctOption->id)
             ->assertSee('Correct Answer!')
             ->assertSeeHtml('bg-green-100')
+            ->assertSeeHtml('aria-label="Correct answer"')
+            ->assertDontSeeHtml('aria-label="Incorrect answer"')
             ->assertSeeHtml('disabled');
 
         $component->call('selectPracticeAnswer', $mcq->id, $wrongOptions->first()->id)
@@ -175,6 +181,7 @@ class ExamAttemptTest extends TestCase
                 ->assertSee('Incorrect Answer!')
                 ->assertSee('Try Again.')
                 ->assertSeeHtml('bg-red-100')
+                ->assertSeeHtml('aria-label="Incorrect answer"')
                 ->assertDontSeeHtml('bg-green-100')
                 ->assertDontSeeHtml('disabled');
 
@@ -184,6 +191,8 @@ class ExamAttemptTest extends TestCase
         $component->call('choose', $question->id, $correctOption->id)
             ->assertSee('Correct Answer!')
             ->assertSeeHtml('bg-green-100')
+            ->assertSeeHtml('aria-label="Correct answer"')
+            ->assertDontSeeHtml('aria-label="Incorrect answer"')
             ->assertSeeHtml('disabled');
 
         try {
