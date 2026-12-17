@@ -1,9 +1,39 @@
 @import 'tailwindcss';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Inter', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+    --color-brand-50: #eefbf5;
+    --color-brand-100: #d8f5e5;
+    --color-brand-200: #b3e8ce;
+    --color-brand-500: #11966d;
+    --color-brand-600: #087f5b;
+    --color-brand-700: #086548;
+    --color-ink-900: #122c44;
+}
+
+@layer base {
+    [x-cloak] { display: none !important; }
+    body { @apply bg-slate-50 text-slate-800 antialiased; }
+    button, input, select, textarea { font: inherit; }
+    a { @apply transition-colors; }
+}
+
+@layer components {
+    .container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+    .button-primary { @apply inline-flex items-center justify-center rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60; }
+    .button-secondary { @apply inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 font-semibold text-slate-700 shadow-sm transition hover:border-brand-200 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2; }
+    .button-danger { @apply inline-flex items-center justify-center rounded-xl bg-rose-600 px-4 py-2.5 font-semibold text-white transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2; }
+    .form-label { @apply mb-1.5 block text-sm font-semibold text-slate-700; }
+    .form-input { @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100; }
+    .form-error { @apply mt-1 text-sm font-medium text-rose-600; }
+    .card { @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm; }
+    .table-shell { @apply overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm; }
+    .data-table { @apply min-w-full divide-y divide-slate-200 text-left text-sm; }
+    .data-table thead { @apply bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-500; }
+    .data-table th, .data-table td { @apply px-4 py-3.5 align-top; }
+    .data-table tbody { @apply divide-y divide-slate-100; }
+    .badge { @apply inline-flex items-center rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700; }
 }

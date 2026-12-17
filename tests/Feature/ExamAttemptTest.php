@@ -1,0 +1,62 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Actions\Tests\SaveTestAnswer;
+use App\Actions\Tests\StartTestAttempt;
+use App\Actions\Tests\SubmitTestAttempt;
+use App\Models\Mcq;
+use App\Models\PracticeTest;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\TestCase;
+
+class ExamAttemptTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_student_can_start_answer_and_submit_and_score_is_calculated_from_snapshots(): void
+    {
+        $student = User::factory()->create();
+        $test = PracticeTest::factory()->create(['negative_marks' => 0.25]);
+        $mcq = Mcq::factory()->create();
+        $test->questions()->create(['mcq_id' => $mcq->id, 'position' => 1, 'marks' => 2]);
+
+        $attempt = app(StartTestAttempt::class)->handle($student, $test);
+        $question = $attempt->questions()->firstOrFail();
+        $correctOption = $question->options()->where('is_correct_snapshot', true)->firstOrFail();
+        app(SaveTestAnswer::class)->handle($student, $attempt, $question->id, $correctOption->id);
+
+        $result = app(SubmitTestAttempt::class)->handle($attempt, $student);
+
+        $this->assertSame('submitted', $result->status);
+        $this->assertSame('2.00', $result->score);
+        $this->assertSame(1, $result->correct_count);
+        $this->assertSame(0, $result->incorrect_count);
+    }
+
+    public function test_student_cannot_answer_another_students_attempt(): void
+    {
+        $owner = User::factory()->create();
+        $otherStudent = User::factory()->create();
+        $test = PracticeTest::factory()->create();
+        $mcq = Mcq::factory()->create();
+        $test->questions()->create(['mcq_id' => $mcq->id, 'position' => 1, 'marks' => 1]);
+        $attempt = app(StartTestAttempt::class)->handle($owner, $test);
+        $question = $attempt->questions()->firstOrFail();
+        $option = $question->options()->firstOrFail();
+
+        $this->expectException(HttpException::class);
+        app(SaveTestAnswer::class)->handle($otherStudent, $attempt, $question->id, $option->id);
+    }
+
+    public function test_public_mcq_page_does_not_render_the_correct_answer(): void
+    {
+        $mcq = Mcq::factory()->create();
+
+        $response = $this->get(route('mcqs.index'));
+
+        $response->assertOk()->assertSee($mcq->question)->assertDontSee('is_correct_snapshot')->assertDontSee('correct_option');
+    }
+}

@@ -1,0 +1,8 @@
+<x-slot:metaDescription>Take today’s short competitive exam quiz. Your answers and score are calculated securely and saved to your account.</x-slot>
+<section class="container-page grid min-h-[65vh] place-items-center py-12">
+    @if($dailyQuiz?->practiceTest)
+        <article class="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-10"><span class="badge">{{ today()->format('l, F j') }}</span><h1 class="mt-4 text-3xl font-black tracking-tight text-ink-900 sm:text-4xl">{{ $dailyQuiz->practiceTest->title }}</h1><p class="mt-3 leading-7 text-slate-600">{{ $dailyQuiz->practiceTest->description ?: 'Take a short quiz to keep your preparation consistent.' }}</p><div class="mt-6 flex flex-wrap gap-3 text-sm font-semibold text-slate-600"><span class="rounded-full bg-slate-100 px-3 py-1.5">{{ $dailyQuiz->practiceTest->question_count }} questions</span><span class="rounded-full bg-slate-100 px-3 py-1.5">{{ intdiv($dailyQuiz->practiceTest->duration_seconds ?? 600, 60) }} minutes</span><span class="rounded-full bg-slate-100 px-3 py-1.5">Negative mark {{ $dailyQuiz->practiceTest->negative_marks }}</span></div><a class="button-primary mt-7 w-full" href="{{ route('tests.show', $dailyQuiz->practiceTest->slug) }}">Start today’s quiz</a></article>
+    @else
+        <div class="w-full max-w-xl rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center"><span class="text-4xl">✦</span><h1 class="mt-4 text-2xl font-black text-ink-900">Today’s quiz is being prepared</h1><p class="mt-2 text-slate-500">Browse the practice bank or choose a mock test while the next daily challenge is set up.</p><a class="button-primary mt-6" href="{{ route('tests.index') }}">Browse practice tests</a></div>
+    @endif
+</section>

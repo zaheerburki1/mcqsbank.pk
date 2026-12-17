@@ -1,0 +1,13 @@
+<x-slot:metaDescription>Find timed practice sets and mock examinations for CSS, PMS, FPSC, KPPSC, PPSC, NTS, and ETEA.</x-slot>
+<section class="container-page py-12 sm:py-16">
+    <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"><div class="max-w-2xl"><span class="text-sm font-bold uppercase tracking-widest text-brand-700">Timed exam practice</span><h1 class="mt-2 text-4xl font-black tracking-tight text-ink-900">Mock tests and practice sets</h1><p class="mt-3 text-slate-600">Train with a countdown, shuffled questions, and score reports calculated from your submitted answers.</p></div><a class="button-secondary" href="{{ route('daily-quiz') }}">Today’s daily quiz</a></div>
+    <div class="mt-7 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row"><label class="sr-only" for="test-exam">Examination</label><select class="form-input sm:max-w-xs" id="test-exam" wire:model.live="exam"><option value="">All examinations</option>@foreach($examinations as $examination)<option value="{{ $examination->id }}">{{ $examination->name }}</option>@endforeach</select><label class="sr-only" for="test-type">Test type</label><select class="form-input sm:max-w-xs" id="test-type" wire:model.live="type"><option value="">All types</option><option value="practice">Practice</option><option value="mock">Mock examination</option><option value="daily">Daily quiz</option></select></div>
+    <div class="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        @forelse($tests as $test)
+            <article class="card flex flex-col"><div class="flex items-center justify-between gap-3"><span class="badge">{{ ucfirst($test->type) }}</span><span class="text-xs font-semibold text-slate-400">{{ number_format($test->attempts_count) }} attempts</span></div><h2 class="mt-4 text-xl font-extrabold text-ink-900">{{ $test->title }}</h2><p class="mt-2 flex-1 text-sm leading-6 text-slate-500">{{ $test->description ?: 'Timed practice to strengthen your exam readiness.' }}</p><div class="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-slate-500"><span>{{ $test->question_count }} questions</span><span>{{ $test->duration_seconds ? intdiv($test->duration_seconds, 60).' min' : 'Untimed' }}</span><span>{{ $test->examination?->name ?? 'General' }}</span></div><a class="button-primary mt-5 w-full" href="{{ route('tests.show', $test->slug) }}">View test</a></article>
+        @empty
+            <div class="card text-slate-500 md:col-span-2 lg:col-span-3">No tests match those filters yet.</div>
+        @endforelse
+    </div>
+    <div class="mt-7">{{ $tests->links() }}</div>
+</section>

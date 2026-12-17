@@ -8,7 +8,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Unit extends Model
 {
+    protected $table = 'topics';
+
     protected $fillable = ['subject_id', 'name', 'slug', 'description'];
-    public function subject(): BelongsTo { return $this->belongsTo(Subject::class); }
-    public function mcqs(): HasMany { return $this->hasMany(Mcq::class); }
+
+    public function subject(): BelongsTo
+    {
+        return $this->belongsTo(Subject::class);
+    }
+
+    public function mcqs(): HasMany
+    {
+        return $this->hasMany(Mcq::class);
+    }
 }

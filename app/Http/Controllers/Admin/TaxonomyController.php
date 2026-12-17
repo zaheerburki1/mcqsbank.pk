@@ -12,7 +12,12 @@ use Illuminate\Validation\Rule;
 
 class TaxonomyController extends Controller
 {
-    private function model(string $type): string { return match ($type) { 'fields' => Field::class, 'subjects' => Subject::class, 'units' => Unit::class, default => abort(404) }; }
+    private function model(string $type): string
+    {
+        return match ($type) {
+            'fields' => Field::class, 'subjects' => Subject::class, 'units' => Unit::class, default => abort(404)
+        };
+    }
 
     public function index(string $type = 'all')
     {
@@ -24,7 +29,10 @@ class TaxonomyController extends Controller
             ]);
         }
         $model = $this->model($type);
-        $items = $model::query()->with(match ($type) { 'subjects' => ['field'], 'units' => ['subject.field'], default => [] })->orderBy('name')->paginate(15);
+        $items = $model::query()->with(match ($type) {
+            'subjects' => ['field'], 'units' => ['subject.field'], default => []
+        })->orderBy('name')->paginate(15);
+
         return view('admin.taxonomy.index', ['type' => $type, 'items' => $items, 'fields' => Field::orderBy('name')->get(), 'subjects' => Subject::with('field')->orderBy('name')->get(), 'hierarchy' => Field::with(['subjects.units'])->orderBy('name')->get()]);
     }
 
@@ -32,6 +40,7 @@ class TaxonomyController extends Controller
     {
         $data = $this->validated($request, $type);
         $this->model($type)::create($data);
+
         return back()->with('status', ucfirst(rtrim($type, 's')).' added.');
     }
 
@@ -39,12 +48,14 @@ class TaxonomyController extends Controller
     {
         $data = $this->validated($request, $type);
         $this->model($type)::findOrFail($id)->update($data);
+
         return back()->with('status', ucfirst(rtrim($type, 's')).' updated.');
     }
 
     public function destroy(string $type, int $id)
     {
         $this->model($type)::findOrFail($id)->delete();
+
         return back()->with('status', 'Classification deleted.');
     }
 
@@ -60,7 +71,8 @@ class TaxonomyController extends Controller
     private function validated(Request $request, string $type): array
     {
         $itemId = $request->route('id');
-        $uniqueName = Rule::unique($type, 'name')->ignore($itemId);
+        $table = $type === 'units' ? 'topics' : $type;
+        $uniqueName = Rule::unique($table, 'name')->ignore($itemId);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120', $uniqueName],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -68,6 +80,7 @@ class TaxonomyController extends Controller
             'subject_id' => [$type === 'units' ? 'required' : 'nullable', 'exists:subjects,id'],
         ]);
         $data['slug'] = Str::slug($data['name']);
+
         return $data;
     }
 }

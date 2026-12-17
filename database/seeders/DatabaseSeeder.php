@@ -2,12 +2,14 @@
 
 namespace Database\Seeders;
 
+use App\Models\DailyQuiz;
 use App\Models\Examination;
 use App\Models\Field;
 use App\Models\Mcq;
+use App\Models\PracticeTest;
 use App\Models\Subject;
+use App\Models\Topic;
 use App\Models\User;
-use App\Models\Unit;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -16,14 +18,111 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        User::updateOrCreate(['email' => 'admin@pakmcqsbank.pk'], ['name' => 'PAKMCQSBANK Admin', 'password' => Hash::make('ChangeMe123!'), 'role' => 'admin']);
-        $field = Field::firstOrCreate(['slug' => 'general'], ['name' => 'General']);
-        $subjects = collect(['English', 'General Knowledge', 'Pakistan Studies', 'Islamic Studies', 'Everyday Science', 'Mathematics', 'Computer Science'])->mapWithKeys(fn ($name) => [$name => Subject::firstOrCreate(['slug' => Str::slug($name)], ['name' => $name, 'field_id' => $field->id])->id]);
-        $exams = collect(['FPSC', 'CSS', 'PPSC', 'KPPSC', 'NTS', 'ETEA'])->mapWithKeys(fn ($name) => [$name => Examination::firstOrCreate(['slug' => Str::slug($name)], ['name' => $name])->id]);
-        if (! Mcq::exists()) {
-            $units = collect(['Pakistan Studies' => 'Pakistan Geography', 'English' => 'Grammar'])->mapWithKeys(fn ($name, $subject) => [$subject => Unit::firstOrCreate(['subject_id' => $subjects[$subject], 'slug' => Str::slug($name)], ['name' => $name])->id]);
-            Mcq::create(['question' => 'Which is the capital city of Pakistan?', 'option_a' => 'Karachi', 'option_b' => 'Islamabad', 'option_c' => 'Lahore', 'option_d' => 'Peshawar', 'correct_option' => 'B', 'explanation' => 'Islamabad has been Pakistan’s capital since the 1960s.', 'field_id' => $field->id, 'subject_id' => $subjects['Pakistan Studies'], 'unit_id' => $units['Pakistan Studies'], 'examination_id' => $exams['FPSC'], 'published' => true]);
-            Mcq::create(['question' => 'Choose the correct plural of “criterion”.', 'option_a' => 'criterions', 'option_b' => 'criterias', 'option_c' => 'criteria', 'option_d' => 'criteriones', 'correct_option' => 'C', 'explanation' => '“Criteria” is the plural form of “criterion”.', 'field_id' => $field->id, 'subject_id' => $subjects['English'], 'unit_id' => $units['English'], 'examination_id' => $exams['CSS'], 'published' => true]);
+        $adminEmail = (string) env('ADMIN_EMAIL', 'admin@pakmcqsbank.pk');
+        $adminPassword = env('ADMIN_PASSWORD');
+
+        if (! User::query()->where('email', $adminEmail)->exists() && blank($adminPassword)) {
+            throw new \RuntimeException('Set ADMIN_PASSWORD before creating the initial administrator.');
         }
+
+        User::firstOrCreate(
+            ['email' => $adminEmail],
+            ['name' => 'PAKMCQSBANK Admin', 'password' => Hash::make((string) $adminPassword), 'role' => 'admin'],
+        );
+
+        $field = Field::firstOrCreate(['slug' => 'general'], ['name' => 'General']);
+        $subjects = collect([
+            'English', 'General Knowledge', 'Pakistan Studies', 'Islamic Studies',
+            'Everyday Science', 'Mathematics', 'Computer Science',
+        ])->mapWithKeys(fn (string $name): array => [
+            $name => Subject::firstOrCreate(
+                ['slug' => Str::slug($name)],
+                ['name' => $name, 'field_id' => $field->id],
+            ),
+        ]);
+
+        $examinations = collect(['FPSC', 'CSS', 'PPSC', 'KPPSC', 'PMS', 'NTS', 'ETEA'])
+            ->map(fn (string $name): Examination => Examination::firstOrCreate(
+                ['slug' => Str::slug($name)],
+                ['name' => $name],
+            ));
+
+        $sampleQuestions = [
+            [
+                'question' => 'Which is the capital city of Pakistan?',
+                'options' => ['Karachi', 'Islamabad', 'Lahore', 'Peshawar'],
+                'correct' => 1,
+                'subject' => 'Pakistan Studies',
+                'topic' => 'Pakistan Geography',
+                'exam' => 'FPSC',
+                'explanation' => 'Islamabad has been Pakistan’s capital since the 1960s.',
+            ],
+            [
+                'question' => 'Choose the correct plural of “criterion”.',
+                'options' => ['criterions', 'criterias', 'criteria', 'criteriones'],
+                'correct' => 2,
+                'subject' => 'English',
+                'topic' => 'Grammar',
+                'exam' => 'CSS',
+                'explanation' => '“Criteria” is the plural form of “criterion”.',
+            ],
+        ];
+
+        foreach ($sampleQuestions as $sampleQuestion) {
+            $topicSlug = Str::slug($sampleQuestion['topic']);
+            $topic = Topic::firstOrCreate(
+                ['subject_id' => $subjects[$sampleQuestion['subject']]->id, 'slug' => $topicSlug],
+                ['name' => $sampleQuestion['topic']],
+            );
+
+            $mcq = Mcq::firstOrCreate(
+                ['question' => $sampleQuestion['question']],
+                [
+                    'explanation' => $sampleQuestion['explanation'],
+                    'subject_id' => $subjects[$sampleQuestion['subject']]->id,
+                    'topic_id' => $topic->id,
+                    'difficulty' => 'easy',
+                    'published' => true,
+                ],
+            );
+
+            if (! $mcq->options()->exists()) {
+                foreach ($sampleQuestion['options'] as $index => $optionText) {
+                    $mcq->options()->create([
+                        'label' => chr(65 + $index),
+                        'text' => $optionText,
+                        'position' => $index + 1,
+                        'is_correct' => $index === $sampleQuestion['correct'],
+                    ]);
+                }
+            }
+
+            $mcq->examinations()->syncWithoutDetaching([
+                $examinations->first(fn (Examination $examination): bool => $examination->slug === Str::slug($sampleQuestion['exam']))->id,
+            ]);
+        }
+
+        $dailyTest = PracticeTest::firstOrCreate(
+            ['slug' => 'daily-general-practice'],
+            [
+                'title' => 'Daily General Practice',
+                'description' => 'A short daily practice set from the sample question bank.',
+                'type' => 'daily',
+                'selection_mode' => 'random',
+                'question_count' => 10,
+                'duration_seconds' => 600,
+                'positive_marks' => 1,
+                'negative_marks' => 0.25,
+                'shuffle_questions' => true,
+                'shuffle_options' => true,
+                'published' => true,
+                'published_at' => now(),
+            ],
+        );
+
+        DailyQuiz::updateOrCreate(
+            ['practice_test_id' => $dailyTest->id],
+            ['quiz_date' => today()->toDateString()],
+        );
     }
 }

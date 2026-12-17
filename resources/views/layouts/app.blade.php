@@ -1,16 +1,104 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'PAKMCQSBANK.P — Prepare with purpose')</title>
-    <meta name="description" content="Practice Pakistan competitive exam MCQs by subject and exam. Build confidence one question at a time.">
-    <style>
-        :root{--navy:#102b46;--green:#087f5b;--mint:#e9f6ef;--ink:#1d2d3b;--muted:#657789;--line:#e3eaf0;--paper:#f7faf8}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,92vw);margin:auto}.top{background:#fff;border-bottom:1px solid var(--line)}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{font-weight:900;color:var(--navy);font-size:21px;letter-spacing:-.8px}.brand b{color:var(--green)}.links{display:flex;gap:26px;align-items:center;color:#40566b;font-size:14px;font-weight:650}.links a:hover{color:var(--green)}.button{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:var(--green);color:white;padding:11px 17px;font-weight:750;cursor:pointer}.button.light{background:white;color:var(--green);border:1px solid #cfe7db}.hero{padding:72px 0 62px;background:linear-gradient(120deg,#edf8f1,#f5faf7 55%,#e7f2f7)}.hero-grid{display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:38px}.eyebrow{color:var(--green);font-weight:800;font-size:12px;letter-spacing:1.5px;text-transform:uppercase}.hero h1{font-size:clamp(38px,5vw,60px);line-height:1.07;letter-spacing:-2.2px;color:var(--navy);margin:15px 0}.hero p{color:var(--muted);font-size:18px;max-width:570px}.search{display:flex;gap:9px;margin-top:26px;max-width:590px}.search input{flex:1;padding:14px 16px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}.stats{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 14px 40px #18304d0c}.stat{padding:17px 0;border-bottom:1px solid var(--line)}.stat:last-child{border:0}.stat strong{display:block;font-size:27px;color:var(--navy)}.stat span{font-size:13px;color:var(--muted)}section{padding:45px 0}.section-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:20px}.section-head h2,.page-title{margin:0;color:var(--navy);font-size:29px;letter-spacing:-.7px}.section-head p{margin:4px 0 0;color:var(--muted)}.text-link{color:var(--green);font-weight:750}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card,.question,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px}.card{transition:.15s}.card:hover{border-color:#9dcdb7;transform:translateY(-2px)}.card h3{margin:0 0 5px;color:var(--navy)}.muted{color:var(--muted);font-size:14px}.page{padding:40px 0 70px}.page-head{margin-bottom:26px}.filters{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}.filters input,.filters select,.field input,.field textarea,.field select{padding:11px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:white}.filters input{flex:1;min-width:220px}.question{margin-bottom:14px}.question h3{margin:0 0 14px;font-size:17px}.options{display:grid;grid-template-columns:1fr 1fr;gap:7px;color:#536679;font-size:14px}.option{background:#f7faf8;padding:8px 10px;border-radius:7px}.tags{display:flex;gap:8px;margin-top:14px}.tag{font-size:12px;color:var(--green);background:var(--mint);border-radius:50px;padding:3px 9px}.pagination{margin:24px 0}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:5px}.field.wide{grid-column:1/-1}.field label{font-weight:700;font-size:14px}.field textarea{min-height:100px}.table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:top}.table th{font-size:12px;text-transform:uppercase;color:var(--muted)}.alert{padding:12px 15px;border-radius:9px;background:var(--mint);color:var(--green);margin:14px 0}.errors{color:#b42318}.footer{background:#102b46;color:#dce7ee;padding:32px 0}.foot{display:flex;justify-content:space-between;gap:20px}.footer .brand{color:white}.adminbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.inline{display:inline}.danger{background:#b42318}.empty{padding:34px;text-align:center;color:var(--muted);background:white;border:1px dashed var(--line);border-radius:12px}
-        @media(max-width:760px){.nav{height:auto;min-height:70px;flex-wrap:wrap;padding:13px 0}.links{gap:14px;flex-wrap:wrap;font-size:13px}.hero{padding:48px 0}.hero-grid{grid-template-columns:1fr}.stats{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.cards{grid-template-columns:1fr 1fr}.options{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.field.wide{grid-column:auto}.section-head{align-items:start;gap:12px;flex-direction:column}.foot{flex-direction:column}}@media(max-width:480px){.cards{grid-template-columns:1fr}.links{width:100%}.search{flex-direction:column}}
-    </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="description" content="@yield('meta_description', $metaDescription ?? 'Practice Pakistan competitive exam MCQs, daily quizzes, and mock tests with PAKMCQSBANK.')">
+    <link rel="canonical" href="@yield('canonical_url', $canonicalUrl ?? url()->current())">
+    @php
+        $websiteSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'WebSite',
+            'name' => 'PAKMCQSBANK',
+            'url' => config('app.url'),
+            'potentialAction' => [
+                '@type' => 'SearchAction',
+                'target' => route('mcqs.index').'?q={search_term_string}',
+                'query-input' => 'required name=search_term_string',
+            ],
+        ];
+    @endphp
+    <script type="application/ld+json">{{ Illuminate\Support\Js::encode($websiteSchema) }}</script>
+    <meta name="theme-color" content="#087f5b">
+    <title>@yield('title', $title ?? 'PAKMCQSBANK — Competitive exam preparation')</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+    @stack('seo')
 </head>
-<body>
-<header class="top"><div class="wrap nav"><a class="brand" href="{{ route('home') }}">PAKMCQS<b>BANK.P</b></a><nav class="links"><a href="{{ route('home') }}">Home</a><a href="{{ route('mcqs.index') }}">All MCQs</a><a href="{{ route('subjects.index') }}">Subjects</a><a href="{{ route('exams.index') }}">Exams</a><a class="button light" href="{{ route('admin.login') }}">Admin</a></nav></div></header>
-<main>@yield('content')</main>
-<footer class="footer"><div class="wrap foot"><div><a class="brand" href="{{ route('home') }}">PAKMCQSBANK.P</a><div class="muted" style="color:#bdcbd6">Practice smarter. Prepare with confidence.</div></div><div>Pakistan competitive exam preparation · <a href="{{ route('mcqs.index') }}">Browse MCQs</a></div></div></footer>
-</body></html>
+<body class="min-h-screen">
+    <div x-data="{ menuOpen: false }" class="flex min-h-screen flex-col">
+        <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+            <div class="container-page flex h-16 items-center justify-between gap-5">
+                <a class="text-xl font-black tracking-tight text-ink-900" href="{{ route('home') }}">
+                    PAKMCQ<span class="text-brand-600">SBANK</span>
+                </a>
+
+                <button class="inline-flex size-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 sm:hidden" type="button" aria-label="Toggle navigation" :aria-expanded="menuOpen" @click="menuOpen = ! menuOpen">
+                    <span x-show="! menuOpen">☰</span><span x-cloak x-show="menuOpen">×</span>
+                </button>
+
+                <nav class="hidden items-center gap-6 text-sm font-semibold text-slate-600 sm:flex" aria-label="Main navigation">
+                    <a class="hover:text-brand-700" href="{{ route('mcqs.index') }}">MCQs</a>
+                    <a class="hover:text-brand-700" href="{{ route('subjects.index') }}">Subjects</a>
+                    <a class="hover:text-brand-700" href="{{ route('exams.index') }}">Exams</a>
+                    <a class="hover:text-brand-700" href="{{ route('tests.index') }}">Mock tests</a>
+                    <a class="hover:text-brand-700" href="{{ route('daily-quiz') }}">Daily quiz</a>
+                    @auth
+                        @if(auth()->user()->isAdmin())
+                            <a class="button-secondary !px-4 !py-2.5" href="{{ route('admin.dashboard') }}">Admin</a>
+                            <a class="hover:text-brand-700" href="{{ route('admin.tests.index') }}">Manage tests</a>
+                            <a class="hover:text-brand-700" href="{{ route('admin.users.index') }}">Users</a>
+                        @else
+                            <a class="hover:text-brand-700" href="{{ route('student.dashboard') }}">Dashboard</a>
+                            <a class="hover:text-brand-700" href="{{ route('student.favorites') }}">Saved MCQs</a>
+                            <a class="hover:text-brand-700" href="{{ route('student.profile') }}">Profile</a>
+                        @endif
+                        <form method="post" action="{{ route('logout') }}">
+                            @csrf
+                            <button class="text-slate-500 hover:text-rose-600" type="submit">Sign out</button>
+                        </form>
+                    @else
+                        <a class="hover:text-brand-700" href="{{ route('login') }}">Sign in</a>
+                        <a class="button-primary !px-4 !py-2.5" href="{{ route('register') }}">Create account</a>
+                    @endauth
+                </nav>
+            </div>
+
+            <nav x-cloak x-show="menuOpen" x-transition class="container-page grid gap-1 border-t border-slate-100 py-3 text-sm font-semibold text-slate-700 sm:hidden" aria-label="Mobile navigation">
+                <a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('mcqs.index') }}">MCQs</a>
+                <a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('subjects.index') }}">Subjects</a>
+                <a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('exams.index') }}">Exams</a>
+                <a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('tests.index') }}">Mock tests</a>
+                <a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('daily-quiz') }}">Daily quiz</a>
+                @auth
+                    <a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ auth()->user()->isAdmin() ? route('admin.dashboard') : route('student.dashboard') }}">Dashboard</a>
+                    @unless(auth()->user()->isAdmin())<a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('student.favorites') }}">Saved MCQs</a>@endunless
+                    @unless(auth()->user()->isAdmin())<a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('student.profile') }}">Profile</a>@endunless
+                    <form method="post" action="{{ route('logout') }}" class="px-3 py-2">@csrf<button type="submit">Sign out</button></form>
+                @else
+                    <a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('login') }}">Sign in</a>
+                    <a class="rounded-lg px-3 py-2 text-brand-700 hover:bg-brand-50" href="{{ route('register') }}">Create account</a>
+                @endauth
+            </nav>
+        </header>
+
+        <main class="flex-1">
+            @isset($slot)
+                {{ $slot }}
+            @else
+                @yield('content')
+            @endisset
+        </main>
+
+        <footer class="mt-16 border-t border-slate-200 bg-white">
+            <div class="container-page flex flex-col gap-4 py-8 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+                <div><strong class="text-ink-900">PAKMCQSBANK</strong><p class="mt-1">Practice with purpose. Prepare with confidence.</p></div>
+                <div class="flex gap-5"><a class="hover:text-brand-700" href="{{ route('mcqs.index') }}">Browse MCQs</a><a class="hover:text-brand-700" href="{{ route('exams.index') }}">Browse exams</a></div>
+            </div>
+        </footer>
+    </div>
+
+    @livewireScripts
+</body>
+</html>

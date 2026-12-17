@@ -1,0 +1,78 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Field;
+use App\Models\Mcq;
+use App\Models\QuestionImport;
+use App\Models\Subject;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Tests\TestCase;
+
+class AdminManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_can_create_normalized_mcq_with_four_options_and_correct_answer(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $subject = Subject::factory()->create();
+        $payload = [
+            'question' => 'Which city is the capital of Pakistan?',
+            'subject_id' => $subject->id,
+            'difficulty' => 'easy',
+            'correct_index' => '1',
+            'options' => [
+                ['text' => 'Karachi'], ['text' => 'Islamabad'], ['text' => 'Lahore'], ['text' => 'Peshawar'],
+            ],
+            'published' => '1',
+        ];
+
+        $response = $this->actingAs($admin)->post(route('admin.mcqs.store'), $payload);
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect(route('admin.mcqs.index'));
+
+        $mcq = Mcq::query()->where('question', $payload['question'])->firstOrFail();
+        $this->assertCount(4, $mcq->options);
+        $this->assertSame('Islamabad', $mcq->correctOption()->firstOrFail()->text);
+        $this->assertTrue($mcq->published);
+    }
+
+    public function test_admin_taxonomy_view_keeps_fields_subjects_and_units_separate(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $field = Field::factory()->create();
+
+        $response = $this->actingAs($admin)->get(route('admin.taxonomy.index'));
+
+        $response->assertOk()->assertViewHas('fields')->assertViewHas('subjects')->assertViewHas('units');
+        $this->assertNotNull($field->fresh());
+    }
+
+    public function test_admin_can_import_csv_questions_using_normalized_taxonomy(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $subject = Subject::factory()->create(['name' => 'Pakistan Studies']);
+        $contents = implode(',', ['question', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option', 'explanation', 'subject', 'difficulty', 'published'])."\n".
+            implode(',', ['What is the capital?', 'Karachi', 'Islamabad', 'Lahore', 'Peshawar', 'B', 'Capital of Pakistan', 'Pakistan Studies', 'easy', '1']);
+
+        $response = $this->actingAs($admin)->post(route('admin.mcqs.import'), [
+            'file' => UploadedFile::fake()->createWithContent('questions.csv', $contents),
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('mcqs', ['question' => 'What is the capital?', 'subject_id' => $subject->id, 'published' => 1]);
+        $this->assertDatabaseHas('question_imports', ['status' => 'completed', 'imported_rows' => 1, 'failed_rows' => 0]);
+        $this->assertSame('Islamabad', Mcq::where('question', 'What is the capital?')->firstOrFail()->correctOption()->firstOrFail()->text);
+        $this->assertSame(1, QuestionImport::query()->count());
+    }
+
+    public function test_admin_can_open_test_builder_and_export_question_bank(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.tests.create'))->assertOk();
+        $this->get(route('admin.mcqs.export'))->assertOk()->assertHeader('content-disposition');
+    }
+}

@@ -1,0 +1,32 @@
+<x-slot:metaDescription>Search and practice MCQs for Pakistan’s competitive examinations. Filter questions by subject, examination, and difficulty.</x-slot>
+
+<section class="container-page py-10 sm:py-14">
+    <div class="max-w-3xl"><span class="text-sm font-bold uppercase tracking-widest text-brand-700">Question bank</span><h1 class="mt-2 text-3xl font-black tracking-tight text-ink-900 sm:text-4xl">Search competitive exam MCQs</h1><p class="mt-3 text-slate-600">Explore published questions by topic, subject, exam, or keyword.</p></div>
+
+    <div class="mt-8 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_210px_210px_180px_auto]">
+        <div><label class="form-label" for="mcq-search">Search</label><input class="form-input" id="mcq-search" type="search" wire:model.live.debounce.350ms="q" placeholder="Question or answer text"></div>
+        <div><label class="form-label" for="subject-filter">Subject</label><select class="form-input" id="subject-filter" wire:model.live="subject"><option value="">All subjects</option>@foreach($subjects as $item)<option value="{{ $item->id }}">{{ $item->name }}</option>@endforeach</select></div>
+        <div><label class="form-label" for="exam-filter">Examination</label><select class="form-input" id="exam-filter" wire:model.live="exam"><option value="">All exams</option>@foreach($examinations as $item)<option value="{{ $item->id }}">{{ $item->name }}</option>@endforeach</select></div>
+        <div><label class="form-label" for="difficulty-filter">Difficulty</label><select class="form-input" id="difficulty-filter" wire:model.live="difficulty"><option value="">All levels</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div>
+        <div class="flex items-end"><button class="button-secondary w-full" type="button" wire:click="clearFilters">Clear</button></div>
+    </div>
+
+    <div class="mt-5 flex items-center justify-between text-sm text-slate-500"><p>{{ number_format($mcqs->total()) }} question{{ $mcqs->total() === 1 ? '' : 's' }} found</p><p wire:loading class="font-semibold text-brand-700">Updating results…</p></div>
+
+    <div class="mt-4 grid gap-4">
+        @forelse($mcqs as $mcq)
+            <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" wire:key="mcq-{{ $mcq->id }}">
+                <div class="flex flex-wrap items-center justify-between gap-3"><div class="flex flex-wrap gap-2"><span class="badge">{{ $mcq->subject?->name ?? 'General' }}</span>@if($mcq->topic)<span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{{ $mcq->topic->name }}</span>@endif<span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold capitalize text-slate-600">{{ $mcq->difficulty }}</span>@foreach($mcq->examinations as $examination)<span class="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700">{{ $examination->name }}</span>@endforeach</div>
+                    @auth<button class="rounded-lg px-3 py-2 text-sm font-semibold {{ in_array($mcq->id, $favoriteIds, true) ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700' }}" type="button" wire:click="toggleFavorite({{ $mcq->id }})">{{ in_array($mcq->id, $favoriteIds, true) ? '♥ Saved' : '♡ Save' }}</button>@else<a class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600 hover:text-brand-700" href="{{ route('login') }}">Sign in to save</a>@endauth
+                </div>
+                <h2 class="mt-4 text-lg font-bold leading-7 text-ink-900">{{ $mcq->question }}</h2>
+                <div class="mt-4 grid gap-2 sm:grid-cols-2">@foreach($mcq->options as $option)<div class="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm text-slate-700"><strong class="mr-1 text-brand-700">{{ $option->label }}.</strong>{{ $option->text }}</div>@endforeach</div>
+                <div class="mt-4 flex flex-wrap gap-2">@foreach($mcq->tags as $tag)<span class="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">#{{ $tag->name }}</span>@endforeach</div>
+            </article>
+        @empty
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center"><h2 class="text-lg font-bold text-ink-900">No questions match those filters</h2><p class="mt-2 text-sm text-slate-500">Try another keyword or clear one of the filters.</p><button class="button-secondary mt-5" type="button" wire:click="clearFilters">Clear filters</button></div>
+        @endforelse
+    </div>
+
+    <div class="mt-7">{{ $mcqs->links() }}</div>
+</section>
