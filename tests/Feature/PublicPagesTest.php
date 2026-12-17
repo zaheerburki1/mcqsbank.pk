@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Field;
 use App\Models\Mcq;
+use App\Models\Subject;
+use App\Models\Topic;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -56,5 +59,61 @@ class PublicPagesTest extends TestCase
 
         $this->assertSame('what-is-database-normalization', $first->slug);
         $this->assertSame('what-is-database-normalization-2', $second->slug);
+    }
+
+    public function test_subjects_navigation_only_shows_the_current_hierarchy_level_and_links_to_mcqs(): void
+    {
+        $field = Field::factory()->create(['name' => 'Computer Science', 'slug' => 'computer-science']);
+        $subject = Subject::factory()->create(['field_id' => $field->id, 'name' => 'Database', 'slug' => 'database']);
+        $topic = Topic::factory()->create(['subject_id' => $subject->id, 'name' => 'Normalization', 'slug' => 'normalization']);
+        $mcq = Mcq::factory()->create([
+            'subject_id' => $subject->id,
+            'topic_id' => $topic->id,
+            'question' => 'What is database normalization?',
+        ]);
+
+        $this->get(route('subjects.index'))
+            ->assertOk()
+            ->assertSee('Computer Science')
+            ->assertDontSee('Database')
+            ->assertDontSee('Normalization');
+
+        $this->get(route('fields.show', $field->slug))
+            ->assertOk()
+            ->assertSee('Database')
+            ->assertSee('1 unit / chapter')
+            ->assertDontSee('Normalization');
+
+        $this->get(route('subjects.show', $subject->slug))
+            ->assertOk()
+            ->assertSee('Normalization')
+            ->assertSee('1 question')
+            ->assertDontSee('What is database normalization?');
+
+        $this->get(route('units.show', [$subject->slug, $topic->slug]))
+            ->assertOk()
+            ->assertSee('What is database normalization?')
+            ->assertSee(route('mcqs.show', $mcq->slug), false)
+            ->assertSee('Computer Science')
+            ->assertSee('Database');
+
+        $sitemap = $this->get(route('sitemap'))->assertOk()->streamedContent();
+        $this->assertStringContainsString(route('fields.show', $field->slug), $sitemap);
+        $this->assertStringContainsString(route('subjects.show', $subject->slug), $sitemap);
+        $this->assertStringContainsString(route('units.show', [$subject->slug, $topic->slug]), $sitemap);
+    }
+
+    public function test_unit_route_is_scoped_to_the_selected_subject_and_search_filters_fields(): void
+    {
+        $field = Field::factory()->create(['name' => 'Computer Science', 'slug' => 'computer-science']);
+        $subject = Subject::factory()->create(['field_id' => $field->id, 'name' => 'Database', 'slug' => 'database']);
+        $otherSubject = Subject::factory()->create(['name' => 'Biology', 'slug' => 'biology']);
+        $topic = Topic::factory()->create(['subject_id' => $otherSubject->id, 'name' => 'Cells', 'slug' => 'cells']);
+
+        $this->get(route('units.show', [$subject->slug, $topic->slug]))->assertNotFound();
+        $this->get(route('subjects.index', ['q' => 'Computer']))
+            ->assertOk()
+            ->assertSee('Computer Science')
+            ->assertDontSee($otherSubject->field->name);
     }
 }

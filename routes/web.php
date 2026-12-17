@@ -12,6 +12,7 @@ use App\Http\Controllers\McqPageController;
 use App\Livewire\PublicSite\DailyQuizPage;
 use App\Livewire\PublicSite\ExaminationIndex;
 use App\Livewire\PublicSite\ExaminationShow;
+use App\Livewire\PublicSite\FieldShow;
 use App\Livewire\PublicSite\HomePage;
 use App\Livewire\PublicSite\McqCatalog;
 use App\Livewire\PublicSite\SubjectIndex;
@@ -19,11 +20,14 @@ use App\Livewire\PublicSite\SubjectShow;
 use App\Livewire\PublicSite\TestAttemptPage;
 use App\Livewire\PublicSite\TestCatalog;
 use App\Livewire\PublicSite\TestShow;
+use App\Livewire\PublicSite\TopicShow;
 use App\Models\Examination;
+use App\Models\Field;
 use App\Models\Mcq;
 use App\Models\PracticeTest;
 use App\Models\Subject;
 use App\Models\TestAttempt;
+use App\Models\Topic;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +36,8 @@ Route::livewire('/', HomePage::class)->name('home');
 Route::livewire('/mcqs', McqCatalog::class)->name('mcqs.index');
 Route::get('/mcqs/{mcq:slug}', [McqPageController::class, 'show'])->name('mcqs.show');
 Route::livewire('/subjects', SubjectIndex::class)->name('subjects.index');
+Route::livewire('/fields/{field:slug}', FieldShow::class)->name('fields.show');
+Route::livewire('/subjects/{subject:slug}/units/{topic:slug}', TopicShow::class)->scopeBindings()->name('units.show');
 Route::livewire('/subjects/{subject:slug}', SubjectShow::class)->name('subjects.show');
 Route::livewire('/exams', ExaminationIndex::class)->name('exams.index');
 Route::livewire('/exams/{examination:slug}', ExaminationShow::class)->name('exams.show');
@@ -137,8 +143,14 @@ Route::get('/sitemap.xml', function () {
         foreach ([route('home'), route('mcqs.index'), route('subjects.index'), route('exams.index'), route('tests.index')] as $url) {
             $writeUrl($url);
         }
+        foreach (Field::query()->orderBy('slug')->cursor(['slug']) as $field) {
+            $writeUrl(route('fields.show', $field->slug));
+        }
         foreach (Subject::query()->orderBy('slug')->cursor(['slug']) as $subject) {
             $writeUrl(route('subjects.show', $subject->slug));
+        }
+        foreach (Topic::query()->with('subject:id,slug')->orderBy('id')->lazy() as $topic) {
+            $writeUrl(route('units.show', [$topic->subject->slug, $topic->slug]));
         }
         foreach (Examination::query()->orderBy('slug')->cursor(['slug']) as $exam) {
             $writeUrl(route('exams.show', $exam->slug));
