@@ -107,6 +107,20 @@ class ExamAttemptTest extends TestCase
             ->assertSee('Correct Answer!');
     }
 
+    public function test_refreshing_practice_mode_clears_previous_answer_feedback(): void
+    {
+        $mcq = Mcq::factory()->create();
+        $wrongOption = $mcq->options()->where('is_correct', false)->firstOrFail();
+
+        Livewire::test(McqCatalog::class)
+            ->call('selectPracticeAnswer', $mcq->id, $wrongOption->id)
+            ->assertSee('Incorrect Answer!');
+
+        Livewire::test(McqCatalog::class)
+            ->assertDontSee('Incorrect Answer!')
+            ->assertDontSeeHtml('disabled');
+    }
+
     public function test_test_mode_allows_wrong_retries_and_locks_after_correct_answer(): void
     {
         $student = User::factory()->create();
@@ -141,5 +155,29 @@ class ExamAttemptTest extends TestCase
         }
 
         $this->assertSame($correctOption->id, $question->answer()->value('attempt_question_option_id'));
+        $result = app(SubmitTestAttempt::class)->handle($attempt, $student);
+        $this->assertSame('1.00', $result->score);
+        $this->assertSame(1, $result->correct_count);
+        $this->assertSame(0, $result->incorrect_count);
+    }
+
+    public function test_refreshing_test_mode_clears_saved_answers_for_the_active_attempt(): void
+    {
+        $student = User::factory()->create();
+        $test = PracticeTest::factory()->create();
+        $mcq = Mcq::factory()->create();
+        $test->questions()->create(['mcq_id' => $mcq->id, 'position' => 1, 'marks' => 1]);
+        $attempt = app(StartTestAttempt::class)->handle($student, $test);
+        $question = $attempt->questions()->firstOrFail();
+        $wrongOption = $question->options()->where('is_correct_snapshot', false)->firstOrFail();
+        app(SaveTestAnswer::class)->handle($student, $attempt, $question->id, $wrongOption->id);
+
+        $this->assertDatabaseHas('attempt_answers', ['attempt_question_id' => $question->id]);
+
+        Livewire::actingAs($student)->test(TestAttemptPage::class, ['practiceTest' => $test])
+            ->assertDontSee('Incorrect Answer!')
+            ->assertDontSeeHtml('disabled');
+
+        $this->assertDatabaseMissing('attempt_answers', ['attempt_question_id' => $question->id]);
     }
 }

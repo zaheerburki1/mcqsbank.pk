@@ -19,6 +19,11 @@ class McqCatalog extends Component
 {
     use WithPagination;
 
+    public function mount(): void
+    {
+        session()->forget('mcq_practice_selections');
+    }
+
     #[Url]
     public string $q = '';
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\PublicSite;
 
+use App\Actions\Tests\ClearTestAttemptAnswers;
 use App\Actions\Tests\SaveTestAnswer;
 use App\Actions\Tests\StartTestAttempt;
 use App\Actions\Tests\SubmitTestAttempt;
@@ -29,7 +30,11 @@ class TestAttemptPage extends Component
 
         if ($this->attempt->status !== 'in_progress') {
             $this->redirectRoute('tests.result', $this->attempt, navigate: true);
+
+            return;
         }
+
+        app(ClearTestAttemptAnswers::class)->handle($this->attempt, Auth::user());
     }
 
     public function choose(int $questionId, int $optionId): void
