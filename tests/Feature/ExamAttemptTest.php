@@ -97,6 +97,8 @@ class ExamAttemptTest extends TestCase
                 ->assertSeeHtml('bg-red-100')
                 ->assertSeeHtml('bg-green-100')
                 ->assertDontSeeHtml('disabled');
+
+            $this->assertSelectedOptionHasRedBackground($component->html());
         }
 
         $component->call('selectPracticeAnswer', $mcq->id, $correctOption->id)
@@ -142,6 +144,8 @@ class ExamAttemptTest extends TestCase
                 ->assertSeeHtml('bg-red-100')
                 ->assertSeeHtml('bg-green-100')
                 ->assertDontSeeHtml('disabled');
+
+            $this->assertSelectedOptionHasRedBackground($component->html());
         }
 
         $component->call('choose', $question->id, $correctOption->id)
@@ -181,5 +185,16 @@ class ExamAttemptTest extends TestCase
             ->assertDontSee('aria-pressed="true"');
 
         $this->assertDatabaseMissing('attempt_answers', ['attempt_question_id' => $question->id]);
+    }
+
+    private function assertSelectedOptionHasRedBackground(string $html): void
+    {
+        $document = new \DOMDocument;
+        $document->loadHTML($html);
+        $selectedButton = (new \DOMXPath($document))->query('//button[@aria-pressed="true"]')->item(0);
+
+        $this->assertNotNull($selectedButton);
+        $this->assertStringContainsString('bg-red-100', $selectedButton->getAttribute('class'));
+        $this->assertStringNotContainsString('bg-slate-50', $selectedButton->getAttribute('class'));
     }
 }
