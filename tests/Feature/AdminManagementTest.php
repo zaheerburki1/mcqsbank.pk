@@ -54,8 +54,45 @@ class AdminManagementTest extends TestCase
 
         $response = $this->actingAs($admin)->get(route('admin.taxonomy.index'));
 
-        $response->assertOk()->assertViewHas('fields')->assertViewHas('subjects')->assertViewHas('units');
+        $response->assertOk()->assertViewHas('type', 'fields')->assertViewHas('items')->assertSee('All Fields')->assertDontSee('Add Subject');
+        $this->get(route('admin.taxonomy.index', 'subjects'))->assertOk()->assertViewHas('type', 'subjects')->assertSee('Field');
+        $this->get(route('admin.taxonomy.index', 'units'))->assertOk()->assertViewHas('type', 'units')->assertSee('Subject');
         $this->assertNotNull($field->fresh());
+    }
+
+    public function test_admin_taxonomy_search_and_parent_deletion_safety(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $field = Field::factory()->create(['name' => 'Computer Science']);
+        $subject = Subject::factory()->create(['field_id' => $field->id, 'name' => 'Database Systems']);
+
+        $this->actingAs($admin)->get(route('admin.taxonomy.index', ['subjects', 'q' => 'Database']))
+            ->assertOk()->assertSee('Database Systems')->assertSee('Computer Science');
+
+        $this->delete(route('admin.taxonomy.destroy', ['fields', $field->id]))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('fields', ['id' => $field->id]);
+    }
+
+    public function test_admin_can_manage_units_with_a_subject_from_the_selected_field(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $field = Field::factory()->create();
+        $subject = Subject::factory()->create(['field_id' => $field->id]);
+        $otherFieldSubject = Subject::factory()->create();
+
+        $this->actingAs($admin)->post(route('admin.taxonomy.store', 'units'), [
+            'field_id' => $field->id,
+            'subject_id' => $subject->id,
+            'name' => 'Normalization',
+        ])->assertRedirect(route('admin.taxonomy.index', 'units'))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('topics', ['subject_id' => $subject->id, 'name' => 'Normalization']);
+
+        $this->from(route('admin.taxonomy.index', 'units'))->post(route('admin.taxonomy.store', 'units'), [
+            'field_id' => $field->id,
+            'subject_id' => $otherFieldSubject->id,
+            'name' => 'Invalid relationship',
+        ])->assertRedirect(route('admin.taxonomy.index', 'units'))->assertSessionHasErrors('subject_id');
     }
 
     public function test_admin_mcq_list_handles_questions_without_subject_or_field(): void

@@ -6,34 +6,63 @@ use App\Http\Controllers\Controller;
 use App\Models\Field;
 use App\Models\Subject;
 use App\Models\Unit;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class TaxonomyController extends Controller
 {
+    private const TYPES = ['fields', 'subjects', 'units'];
+
     private function model(string $type): string
     {
         return match ($type) {
-            'fields' => Field::class, 'subjects' => Subject::class, 'units' => Unit::class, default => abort(404)
+            'fields' => Field::class,
+            'subjects' => Subject::class,
+            'units' => Unit::class,
+            default => abort(404),
         };
     }
 
-    public function index(string $type = 'all')
+    public function index(Request $request, string $type = 'fields')
     {
-        if ($type === 'all') {
-            return view('admin.taxonomy.all', [
-                'fields' => Field::with('subjects.units')->orderBy('name')->get(),
-                'subjects' => Subject::with(['field', 'units'])->orderBy('name')->get(),
-                'units' => Unit::with('subject.field')->orderBy('name')->get(),
-            ]);
-        }
-        $model = $this->model($type);
-        $items = $model::query()->with(match ($type) {
-            'subjects' => ['field'], 'units' => ['subject.field'], default => []
-        })->orderBy('name')->paginate(15);
+        abort_unless(in_array($type, self::TYPES, true), 404);
 
-        return view('admin.taxonomy.index', ['type' => $type, 'items' => $items, 'fields' => Field::orderBy('name')->get(), 'subjects' => Subject::with('field')->orderBy('name')->get(), 'hierarchy' => Field::with(['subjects.units'])->orderBy('name')->get()]);
+        $query = $this->model($type)::query()->with(match ($type) {
+            'subjects' => ['field'],
+            'units' => ['subject.field'],
+            default => [],
+        });
+
+        if ($type === 'fields') {
+            $query->withCount('subjects');
+        } elseif ($type === 'subjects') {
+            $query->withCount('units');
+        } else {
+            $query->withCount('mcqs');
+        }
+
+        $search = trim((string) $request->query('q', ''));
+        if ($search !== '') {
+            $query->where(function (Builder $builder) use ($search, $type): void {
+                $builder->where('name', 'like', "%{$search}%");
+                if ($type === 'subjects') {
+                    $builder->orWhereHas('field', fn (Builder $parent) => $parent->where('name', 'like', "%{$search}%"));
+                } elseif ($type === 'units') {
+                    $builder->orWhereHas('subject', fn (Builder $subject) => $subject
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhereHas('field', fn (Builder $field) => $field->where('name', 'like', "%{$search}%")));
+                }
+            });
+        }
+
+        return view('admin.taxonomy.index', [
+            'type' => $type,
+            'items' => $query->orderBy('name')->paginate(15)->withQueryString(),
+            'fields' => Field::orderBy('name')->get(['id', 'name']),
+            'search' => $search,
+        ]);
     }
 
     public function store(Request $request, string $type)
@@ -41,20 +70,39 @@ class TaxonomyController extends Controller
         $data = $this->validated($request, $type);
         $this->model($type)::create($data);
 
-        return back()->with('status', ucfirst(rtrim($type, 's')).' added.');
+        return redirect()->route('admin.taxonomy.index', $type)->with('status', ucfirst(rtrim($type, 's')).' added.');
     }
 
     public function update(Request $request, string $type, int $id)
     {
-        $data = $this->validated($request, $type);
-        $this->model($type)::findOrFail($id)->update($data);
+        $item = $this->model($type)::findOrFail($id);
+        $data = $this->validated($request, $type, $item->getKey());
+        $item->update($data);
 
-        return back()->with('status', ucfirst(rtrim($type, 's')).' updated.');
+        return redirect()->route('admin.taxonomy.index', array_filter([
+            'type' => $type,
+            'q' => $request->query('q'),
+        ], fn ($value) => $value !== null && $value !== ''))->with('status', ucfirst(rtrim($type, 's')).' updated.');
     }
 
     public function destroy(string $type, int $id)
     {
-        $this->model($type)::findOrFail($id)->delete();
+        $item = $this->model($type)::findOrFail($id);
+        $children = match ($type) {
+            'fields' => $item->subjects()->exists(),
+            'subjects' => $item->units()->exists() || $item->mcqs()->exists(),
+            'units' => $item->mcqs()->exists(),
+        };
+
+        if ($children) {
+            return back()->with('error', match ($type) {
+                'fields' => 'This field still contains subjects. Move or delete them before deleting the field.',
+                'subjects' => 'This subject still contains units or MCQs. Move or delete them before deleting the subject.',
+                'units' => 'This unit still has MCQs assigned to it. Move or delete them before deleting the unit.',
+            });
+        }
+
+        $item->delete();
 
         return back()->with('status', 'Classification deleted.');
     }
@@ -68,19 +116,34 @@ class TaxonomyController extends Controller
         });
     }
 
-    private function validated(Request $request, string $type): array
+    private function validated(Request $request, string $type, ?int $itemId = null): array
     {
-        $itemId = $request->route('id');
+        abort_unless(in_array($type, self::TYPES, true), 404);
         $table = $type === 'units' ? 'topics' : $type;
-        $uniqueName = Rule::unique($table, 'name')->ignore($itemId);
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:120', $uniqueName],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'field_id' => [$type === 'subjects' ? 'required' : 'nullable', 'exists:fields,id'],
-            'subject_id' => [$type === 'units' ? 'required' : 'nullable', 'exists:subjects,id'],
-        ]);
-        $data['slug'] = Str::slug($data['name']);
+        $nameRule = Rule::unique($table, 'name')->ignore($itemId);
+        if ($type === 'units') {
+            $nameRule->where('subject_id', $request->input('subject_id'));
+        }
 
-        return $data;
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120', $nameRule],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'field_id' => [$type === 'subjects' || $type === 'units' ? 'required' : 'nullable', 'exists:fields,id'],
+            'subject_id' => [$type === 'units' ? 'required' : 'nullable', Rule::exists('subjects', 'id')->where('field_id', $request->input('field_id'))],
+        ]);
+
+        $slugBase = Str::slug($validated['name']) ?: Str::random(8);
+        $slugQuery = $this->model($type)::query()->where('slug', $slugBase);
+        if ($type === 'units') {
+            $slugQuery->where('subject_id', $validated['subject_id']);
+        }
+        if ($itemId) {
+            $slugQuery->whereKeyNot($itemId);
+        }
+        $validated['slug'] = $slugQuery->exists() ? $slugBase.'-'.Str::lower(Str::random(6)) : $slugBase;
+
+        unset($validated['field_id']);
+
+        return $validated;
     }
 }

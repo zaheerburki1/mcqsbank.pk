@@ -19,6 +19,6 @@ class Unit extends Model
 
     public function mcqs(): HasMany
     {
-        return $this->hasMany(Mcq::class);
+        return $this->hasMany(Mcq::class, 'topic_id');
     }
 }
