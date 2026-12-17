@@ -25,6 +25,17 @@ class HomePage extends Component
 
     public function render(): View
     {
+        $latestMcqs = Mcq::query()
+            ->published()
+            ->with(['subject:id,name,slug', 'topic:id,subject_id,name,slug', 'options:id,mcq_id,label,text,position,is_correct', 'examinations:id,name,slug', 'tags:id,name,slug'])
+            ->latest()
+            ->limit(4)
+            ->get();
+
+        $favoriteIds = auth()->check()
+            ? auth()->user()->favoriteMcqs()->whereKey($latestMcqs->modelKeys())->pluck('mcqs.id')->all()
+            : [];
+
         return view('livewire.public.home-page', [
             'subjects' => Subject::query()
                 ->withCount(['mcqs' => fn ($query) => $query->published()])
@@ -35,12 +46,8 @@ class HomePage extends Component
                 ->withCount(['mcqs' => fn ($query) => $query->published()])
                 ->orderBy('name')
                 ->get(),
-            'latestMcqs' => Mcq::query()
-                ->published()
-                ->with(['subject', 'topic', 'options:id,mcq_id,label,text,position'])
-                ->latest()
-                ->limit(4)
-                ->get(),
+            'latestMcqs' => $latestMcqs,
+            'favoriteIds' => $favoriteIds,
             'popularTests' => PracticeTest::query()
                 ->published()
                 ->with('examination')

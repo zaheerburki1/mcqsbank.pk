@@ -6,7 +6,9 @@ use App\Actions\Tests\SaveTestAnswer;
 use App\Actions\Tests\StartTestAttempt;
 use App\Actions\Tests\SubmitTestAttempt;
 use App\Livewire\PublicSite\McqCatalog;
+use App\Livewire\PublicSite\McqPracticeCard;
 use App\Livewire\PublicSite\TestAttemptPage;
+use App\Livewire\PublicSite\TopicShow;
 use App\Models\Mcq;
 use App\Models\PracticeTest;
 use App\Models\Topic;
@@ -63,6 +65,32 @@ class ExamAttemptTest extends TestCase
         $response = $this->get(route('mcqs.index'));
 
         $response->assertOk()->assertSee($mcq->question)->assertDontSee('is_correct_snapshot')->assertDontSee('correct_option');
+    }
+
+    public function test_home_and_unit_mcq_cards_share_retryable_answer_feedback(): void
+    {
+        $mcq = Mcq::factory()->create();
+        $topic = Topic::factory()->create(['subject_id' => $mcq->subject_id, 'name' => 'Normalization']);
+        $mcq->update(['topic_id' => $topic->id]);
+        $wrongOptions = $mcq->options()->where('is_correct', false)->get();
+        $correctOption = $mcq->correctOption()->firstOrFail();
+
+        $this->get(route('home'))->assertOk()->assertSee('Unit: Normalization');
+        Livewire::test(TopicShow::class, ['subject' => $mcq->subject, 'topic' => $topic])
+            ->assertSee('Unit: Normalization')
+            ->assertSee($mcq->question);
+
+        Livewire::test(McqPracticeCard::class, ['mcq' => $mcq])
+            ->call('selectAnswer', $wrongOptions[0]->id)
+            ->assertSee('Incorrect Answer! Try Again.')
+            ->assertSeeHtml('bg-red-100')
+            ->assertDontSeeHtml('bg-green-100')
+            ->call('selectAnswer', $wrongOptions[1]->id)
+            ->assertSee('Incorrect Answer! Try Again.')
+            ->call('selectAnswer', $correctOption->id)
+            ->assertSee('Correct Answer!')
+            ->assertSeeHtml('bg-green-100')
+            ->assertSeeHtml('disabled');
     }
 
     public function test_answer_and_explanation_buttons_toggle_content_independently(): void
