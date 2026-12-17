@@ -29,11 +29,25 @@
 <section class="bg-white py-14 sm:py-16">
     <div class="container-page">
         <div class="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><span class="text-sm font-bold uppercase tracking-widest text-brand-700">Learn by subject</span><h2 class="mt-2 text-3xl font-black tracking-tight text-ink-900">Build strong fundamentals</h2></div><a class="font-semibold text-brand-700 hover:text-brand-800" href="{{ route('subjects.index') }}">All subjects <span aria-hidden="true">â†’</span></a></div>
-        <div class="flex flex-wrap gap-3">
-            @forelse($subjects as $subject)
-                <a class="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800" href="{{ route('subjects.show', $subject->slug) }}">{{ $subject->name }} <span class="ml-1 text-slate-400">{{ number_format($subject->mcqs_count) }}</span></a>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @forelse($fields as $field)
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="flex items-start justify-between gap-3">
+                        <a class="text-lg font-extrabold text-ink-900 hover:text-brand-700" href="{{ route('fields.show', $field->slug) }}">{{ $field->name }}</a>
+                        <span class="shrink-0 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700">{{ number_format($field->subjects_count) }} {{ \Illuminate\Support\Str::plural('subject', $field->subjects_count) }}</span>
+                    </div>
+                    @if($field->subjects->isNotEmpty())
+                        <div class="mt-4 flex flex-wrap gap-2">
+                            @foreach($field->subjects as $subject)
+                                <a class="rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800" href="{{ route('subjects.show', $subject->slug) }}">{{ $subject->name }} <span class="ml-1 text-slate-400">{{ number_format($subject->mcqs_count) }}</span></a>
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="mt-3 text-sm text-slate-500">No subjects have been added yet.</p>
+                    @endif
+                </article>
             @empty
-                <p class="text-slate-500">Subjects will appear here as the question bank grows.</p>
+                <p class="text-slate-500 sm:col-span-2 lg:col-span-3">Fields and subjects will appear here as the catalog grows.</p>
             @endforelse
         </div>
     </div>

@@ -4,9 +4,9 @@ namespace App\Livewire\PublicSite;
 
 use App\Models\DailyQuiz;
 use App\Models\Examination;
+use App\Models\Field;
 use App\Models\Mcq;
 use App\Models\PracticeTest;
-use App\Models\Subject;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -37,8 +37,11 @@ class HomePage extends Component
             : [];
 
         return view('livewire.public.home-page', [
-            'subjects' => Subject::query()
-                ->withCount(['mcqs' => fn ($query) => $query->published()])
+            'fields' => Field::query()
+                ->withCount('subjects')
+                ->with(['subjects' => fn ($query) => $query
+                    ->withCount(['mcqs' => fn ($mcqs) => $mcqs->published()])
+                    ->orderBy('name')])
                 ->orderBy('name')
                 ->get(),
             'examinations' => Examination::query()

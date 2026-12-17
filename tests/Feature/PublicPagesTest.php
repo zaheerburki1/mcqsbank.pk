@@ -24,13 +24,14 @@ class PublicPagesTest extends TestCase
         }
     }
 
-    public function test_homepage_lists_all_subjects_before_examinations(): void
+    public function test_homepage_lists_all_fields_and_their_subjects_before_examinations(): void
     {
         $subjects = Subject::factory()->count(10)->create();
 
         $response = $this->get(route('home'))->assertOk()->assertSee('Learn by subject');
         foreach ($subjects as $subject) {
             $response->assertSee($subject->name);
+            $response->assertSee($subject->field->name);
         }
 
         $content = $response->getContent();
