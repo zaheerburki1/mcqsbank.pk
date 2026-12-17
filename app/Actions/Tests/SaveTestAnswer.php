@@ -40,11 +40,17 @@ class SaveTestAnswer
 
             $existingAnswer = $question->answer;
             if ($existingAnswer?->attempt_question_option_id !== null) {
-                if ($existingAnswer->attempt_question_option_id === $option->id) {
-                    return $existingAnswer;
-                }
+                $previousOption = AttemptQuestionOption::query()
+                    ->where('attempt_question_id', $question->id)
+                    ->findOrFail($existingAnswer->attempt_question_option_id);
 
-                throw ValidationException::withMessages(['attempt' => 'You have already answered this question.']);
+                if ($previousOption->is_correct_snapshot) {
+                    if ($existingAnswer->attempt_question_option_id === $option->id) {
+                        return $existingAnswer;
+                    }
+
+                    throw ValidationException::withMessages(['attempt' => 'This question is already answered correctly.']);
+                }
             }
 
             return AttemptAnswer::updateOrCreate(

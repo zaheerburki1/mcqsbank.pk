@@ -43,8 +43,12 @@ class McqCatalog extends Component
         $option = McqOption::query()->where('mcq_id', $mcq->id)->findOrFail($optionId);
         $selections = session()->get('mcq_practice_selections', []);
 
-        if (isset($selections[$mcqId])) {
-            return;
+        $selectedOptionId = $selections[$mcqId] ?? null;
+        if ($selectedOptionId !== null) {
+            $selectedOption = McqOption::query()->where('mcq_id', $mcq->id)->findOrFail($selectedOptionId);
+            if ($selectedOption->is_correct) {
+                return;
+            }
         }
 
         $selections[$mcqId] = $option->id;

@@ -10,19 +10,20 @@
                 @php
                     $selectedOptionId = $question->answer?->attempt_question_option_id;
                     $correctOptionId = $question->options->firstWhere('is_correct_snapshot', true)?->id;
+                    $answerIsCorrect = $selectedOptionId !== null && $selectedOptionId === $correctOptionId;
                 @endphp
                 <article class="rounded-2xl border bg-white p-5 sm:p-7">
                     <div class="text-xs font-bold uppercase tracking-widest text-slate-400">Question {{ $loop->iteration }} <span class="normal-case">· {{ $question->marks_available }} marks</span></div>
                     <h2 class="mt-3 text-lg font-bold leading-7">{{ $question->question_snapshot }}</h2>
                     <div class="mt-4 grid gap-2">
                         @foreach($question->options as $option)
-                            <button type="button" wire:click="choose({{ $question->id }},{{ $option->id }})" @disabled($selectedOptionId !== null) aria-pressed="{{ $selectedOptionId === $option->id ? 'true' : 'false' }}" @class(['flex w-full items-start gap-3 rounded-xl border p-4 text-left text-sm transition', 'cursor-not-allowed' => $selectedOptionId !== null, 'border-slate-200 hover:border-brand-300 hover:bg-slate-50' => $selectedOptionId === null, 'border-green-400 bg-green-100 font-semibold text-green-950' => $selectedOptionId !== null && $option->id === $correctOptionId, 'border-red-400 bg-red-100 font-semibold text-red-950' => $selectedOptionId === $option->id && $option->id !== $correctOptionId])>
+                            <button type="button" wire:click="choose({{ $question->id }},{{ $option->id }})" @disabled($answerIsCorrect) aria-pressed="{{ $selectedOptionId === $option->id ? 'true' : 'false' }}" @class(['flex w-full items-start gap-3 rounded-xl border p-4 text-left text-sm transition', 'cursor-not-allowed' => $answerIsCorrect, 'border-slate-200 hover:border-brand-300 hover:bg-slate-50' => ! $answerIsCorrect, 'border-green-400 bg-green-100 font-semibold text-green-950' => $selectedOptionId !== null && $option->id === $correctOptionId, 'border-red-400 bg-red-100 font-semibold text-red-950' => $selectedOptionId === $option->id && $option->id !== $correctOptionId])>
                                 <span class="grid size-7 shrink-0 place-items-center rounded-full bg-white text-xs font-black">{{ $option->label }}</span><span>{{ $option->text_snapshot }}</span>
                             </button>
                         @endforeach
                     </div>
                     @if($selectedOptionId !== null)
-                        <p class="mt-3 rounded-xl p-3 text-sm font-bold {{ $selectedOptionId === $correctOptionId ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800' }}" role="status" aria-live="polite">{{ $selectedOptionId === $correctOptionId ? 'Correct Answer!' : 'Incorrect Answer!' }}</p>
+                        <p class="mt-3 rounded-xl p-3 text-sm font-bold {{ $answerIsCorrect ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800' }}" role="status" aria-live="polite">{{ $answerIsCorrect ? 'Correct Answer!' : 'Incorrect Answer! Try Again.' }}</p>
                     @endif
                 </article>
             @endforeach
