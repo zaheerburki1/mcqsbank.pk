@@ -37,6 +37,20 @@ class McqCatalog extends Component
     /** @var array<int, bool> */
     public array $explanationVisibility = [];
 
+    public function selectPracticeAnswer(int $mcqId, int $optionId): void
+    {
+        $mcq = Mcq::query()->published()->findOrFail($mcqId);
+        $option = McqOption::query()->where('mcq_id', $mcq->id)->findOrFail($optionId);
+        $selections = session()->get('mcq_practice_selections', []);
+
+        if (isset($selections[$mcqId])) {
+            return;
+        }
+
+        $selections[$mcqId] = $option->id;
+        session()->put('mcq_practice_selections', $selections);
+    }
+
     public function toggleAnswer(int $mcqId): void
     {
         Mcq::query()->published()->findOrFail($mcqId);
@@ -123,6 +137,12 @@ class McqCatalog extends Component
             : [];
 
         $mcqs = $query->latest()->paginate(12)->withQueryString();
+        $pageQuestionIds = $mcqs->getCollection()->modelKeys();
+        $practiceSelections = array_intersect_key(session()->get('mcq_practice_selections', []), array_flip($pageQuestionIds));
+        $practiceCorrectOptionIds = McqOption::query()
+            ->whereIn('mcq_id', array_keys($practiceSelections))
+            ->where('is_correct', true)
+            ->pluck('id', 'mcq_id');
         $visibleAnswerIds = array_keys(array_filter($this->answerVisibility));
         $visibleExplanationIds = array_keys(array_filter($this->explanationVisibility));
 
@@ -133,6 +153,8 @@ class McqCatalog extends Component
             'favoriteIds' => $favoriteIds,
             'correctOptions' => McqOption::query()->whereIn('mcq_id', $visibleAnswerIds)->where('is_correct', true)->get(['mcq_id', 'label', 'text'])->keyBy('mcq_id'),
             'explanations' => Mcq::query()->published()->whereIn('id', $visibleExplanationIds)->pluck('explanation', 'id'),
+            'practiceCorrectOptionIds' => $practiceCorrectOptionIds,
+            'practiceSelections' => $practiceSelections,
         ]);
     }
 }

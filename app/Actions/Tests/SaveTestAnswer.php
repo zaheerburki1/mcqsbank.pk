@@ -38,6 +38,15 @@ class SaveTestAnswer
                 ->where('attempt_question_id', $question->id)
                 ->findOrFail($optionId);
 
+            $existingAnswer = $question->answer;
+            if ($existingAnswer?->attempt_question_option_id !== null) {
+                if ($existingAnswer->attempt_question_option_id === $option->id) {
+                    return $existingAnswer;
+                }
+
+                throw ValidationException::withMessages(['attempt' => 'You have already answered this question.']);
+            }
+
             return AttemptAnswer::updateOrCreate(
                 ['attempt_question_id' => $question->id],
                 [

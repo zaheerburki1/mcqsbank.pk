@@ -6,10 +6,12 @@ use App\Actions\Tests\SaveTestAnswer;
 use App\Actions\Tests\StartTestAttempt;
 use App\Actions\Tests\SubmitTestAttempt;
 use App\Livewire\PublicSite\McqCatalog;
+use App\Livewire\PublicSite\TestAttemptPage;
 use App\Models\Mcq;
 use App\Models\PracticeTest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -79,5 +81,46 @@ class ExamAttemptTest extends TestCase
             ->assertSee('A saved explanation for this item.')
             ->call('toggleExplanation', $mcq->id)
             ->assertDontSee('A saved explanation for this item.');
+    }
+
+    public function test_practice_mode_shows_feedback_locks_options_and_marks_the_correct_answer(): void
+    {
+        $mcq = Mcq::factory()->create();
+        $wrongOption = $mcq->options()->where('is_correct', false)->firstOrFail();
+
+        Livewire::test(McqCatalog::class)
+            ->call('selectPracticeAnswer', $mcq->id, $wrongOption->id)
+            ->assertSee('Incorrect Answer!')
+            ->assertSeeHtml('bg-red-100')
+            ->assertSeeHtml('bg-green-100')
+            ->assertSeeHtml('disabled')
+            ->call('selectPracticeAnswer', $mcq->id, $mcq->correctOption()->firstOrFail()->id)
+            ->assertSee('Incorrect Answer!');
+    }
+
+    public function test_test_mode_shows_feedback_and_disallows_changing_an_answer(): void
+    {
+        $student = User::factory()->create();
+        $test = PracticeTest::factory()->create();
+        $mcq = Mcq::factory()->create();
+        $test->questions()->create(['mcq_id' => $mcq->id, 'position' => 1, 'marks' => 1]);
+        $attempt = app(StartTestAttempt::class)->handle($student, $test);
+        $question = $attempt->questions()->firstOrFail();
+        $wrongOption = $question->options()->where('is_correct_snapshot', false)->firstOrFail();
+        $correctOption = $question->options()->where('is_correct_snapshot', true)->firstOrFail();
+
+        Livewire::actingAs($student)->test(TestAttemptPage::class, ['practiceTest' => $test])
+            ->call('choose', $question->id, $wrongOption->id)
+            ->assertSee('Incorrect Answer!')
+            ->assertSeeHtml('bg-red-100')
+            ->assertSeeHtml('bg-green-100')
+            ->assertSeeHtml('disabled');
+
+        try {
+            app(SaveTestAnswer::class)->handle($student, $attempt, $question->id, $correctOption->id);
+            $this->fail('The test answer should be immutable after the first selection.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('attempt', $exception->errors());
+        }
     }
 }
