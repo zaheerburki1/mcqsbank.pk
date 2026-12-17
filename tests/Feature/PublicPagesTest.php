@@ -90,6 +90,10 @@ class PublicPagesTest extends TestCase
             ->assertSee('1 question')
             ->assertDontSee('What is database normalization?');
 
+        $this->get(route('mcqs.index'))
+            ->assertOk()
+            ->assertSee('Unit: Normalization');
+
         $this->get(route('units.show', [$subject->slug, $topic->slug]))
             ->assertOk()
             ->assertSee('What is database normalization?')
