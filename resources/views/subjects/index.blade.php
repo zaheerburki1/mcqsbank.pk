@@ -1,0 +1,3 @@
+@extends('layouts.app')
+@section('title', 'Subject-wise MCQs — PAKMCQSBANK.P')
+@section('content')<div class="wrap page"><div class="page-head"><div class="eyebrow">Study by topic</div><h1 class="page-title">Subject-wise MCQs</h1><p class="muted">Choose a subject and focus your preparation.</p></div><div class="cards">@forelse($subjects as $subject)<a class="card" href="{{ route('subjects.show', $subject) }}"><h3>{{ $subject->name }}</h3><div class="muted">{{ $subject->mcqs_count }} practice questions</div></a>@empty<div class="empty">Subject collections are on the way.</div>@endforelse</div></div>@endsection

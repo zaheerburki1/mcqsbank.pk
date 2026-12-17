@@ -1,0 +1,3 @@
+@extends('layouts.app')
+@section('title', 'Exam-wise MCQs — PAKMCQSBANK.P')
+@section('content')<div class="wrap page"><div class="page-head"><div class="eyebrow">Prepare with direction</div><h1 class="page-title">Exam-wise MCQs</h1><p class="muted">Practice questions grouped for your target examination.</p></div><div class="cards">@forelse($exams as $exam)<a class="card" href="{{ route('exams.show', $exam) }}"><h3>{{ $exam->name }}</h3><div class="muted">{{ $exam->mcqs_count }} practice questions</div></a>@empty<div class="empty">Exam collections are on the way.</div>@endforelse</div></div>@endsection
