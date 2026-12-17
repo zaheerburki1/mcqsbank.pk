@@ -52,7 +52,7 @@ Route::get('/tests/results/{attempt}', function (TestAttempt $attempt) {
 
     abort_if($attempt->status === 'in_progress', 404);
 
-    return view('student.test-result', ['attempt' => $attempt->load(['practiceTest', 'questions.options', 'questions.answer.selectedOption', 'questions.mcq'])]);
+    return view('student.test-result', ['attempt' => $attempt->load(['practiceTest', 'questions.options', 'questions.answer.selectedOption', 'questions.mcq.topic'])]);
 })->middleware(['auth', 'verified'])->name('tests.result');
 Route::livewire('/daily-quiz', DailyQuizPage::class)->name('daily-quiz');
 

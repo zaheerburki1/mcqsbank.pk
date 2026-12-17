@@ -58,7 +58,7 @@ class TestAttemptPage extends Component
         }
 
         return view('livewire.public.test-attempt-page', [
-            'questions' => $this->attempt->questions()->with(['options', 'answer.selectedOption'])->get(),
+            'questions' => $this->attempt->questions()->with(['options', 'answer.selectedOption', 'mcq.topic:id,name'])->get(),
         ]);
     }
 }

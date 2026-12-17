@@ -9,6 +9,7 @@ use App\Livewire\PublicSite\McqCatalog;
 use App\Livewire\PublicSite\TestAttemptPage;
 use App\Models\Mcq;
 use App\Models\PracticeTest;
+use App\Models\Topic;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -130,13 +131,16 @@ class ExamAttemptTest extends TestCase
         $student = User::factory()->create();
         $test = PracticeTest::factory()->create();
         $mcq = Mcq::factory()->create();
+        $topic = Topic::factory()->create(['subject_id' => $mcq->subject_id, 'name' => 'Normalization']);
+        $mcq->update(['topic_id' => $topic->id]);
         $test->questions()->create(['mcq_id' => $mcq->id, 'position' => 1, 'marks' => 1]);
         $attempt = app(StartTestAttempt::class)->handle($student, $test);
         $question = $attempt->questions()->firstOrFail();
         $wrongOptions = $question->options()->where('is_correct_snapshot', false)->get();
         $correctOption = $question->options()->where('is_correct_snapshot', true)->firstOrFail();
 
-        $component = Livewire::actingAs($student)->test(TestAttemptPage::class, ['practiceTest' => $test]);
+        $component = Livewire::actingAs($student)->test(TestAttemptPage::class, ['practiceTest' => $test])
+            ->assertSee('Unit: Normalization');
 
         foreach ($wrongOptions as $wrongOption) {
             $component->call('choose', $question->id, $wrongOption->id)
@@ -166,6 +170,9 @@ class ExamAttemptTest extends TestCase
         $this->assertSame('1.00', $result->score);
         $this->assertSame(1, $result->correct_count);
         $this->assertSame(0, $result->incorrect_count);
+        $this->actingAs($student)->get(route('tests.result', $result))
+            ->assertOk()
+            ->assertSee('Unit: Normalization');
     }
 
     public function test_refreshing_test_mode_clears_saved_answers_for_the_active_attempt(): void

@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Examination;
 use App\Models\Field;
 use App\Models\Mcq;
 use App\Models\Subject;
 use App\Models\Topic;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -93,6 +95,15 @@ class PublicPagesTest extends TestCase
         $this->get(route('mcqs.index'))
             ->assertOk()
             ->assertSee('Unit: Normalization');
+
+        $this->get(route('home'))->assertOk()->assertSee('Unit: Normalization');
+        $this->get(route('mcqs.show', $mcq->slug))->assertOk()->assertSee('Unit: Normalization');
+        $examination = Examination::factory()->create();
+        $examination->mcqs()->attach($mcq->id);
+        $this->get(route('exams.show', $examination->slug))->assertOk()->assertSee('Unit: Normalization');
+        $student = User::factory()->create();
+        $student->favoriteMcqs()->attach($mcq->id);
+        $this->actingAs($student)->get(route('student.favorites'))->assertOk()->assertSee('Unit: Normalization');
 
         $this->get(route('units.show', [$subject->slug, $topic->slug]))
             ->assertOk()

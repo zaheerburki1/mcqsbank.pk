@@ -14,6 +14,7 @@
                 @endphp
                 <article class="rounded-2xl border bg-white p-5 sm:p-7">
                     <div class="text-xs font-bold uppercase tracking-widest text-slate-400">Question {{ $loop->iteration }} <span class="normal-case">· {{ $question->marks_available }} marks</span></div>
+                    @if($question->mcq?->topic)<span class="badge mt-2 inline-flex">Unit: {{ $question->mcq->topic->name }}</span>@endif
                     <x-mcq-question :question="$question->question_snapshot" class="mt-3 text-lg font-bold leading-7" />
                     <div class="mt-4 grid gap-2">
                         @foreach($question->options as $option)
