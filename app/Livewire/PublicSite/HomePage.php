@@ -39,8 +39,7 @@ class HomePage extends Component
         return view('livewire.public.home-page', [
             'subjects' => Subject::query()
                 ->withCount(['mcqs' => fn ($query) => $query->published()])
-                ->orderByDesc('mcqs_count')
-                ->limit(8)
+                ->orderBy('name')
                 ->get(),
             'examinations' => Examination::query()
                 ->withCount(['mcqs' => fn ($query) => $query->published()])

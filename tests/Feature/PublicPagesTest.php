@@ -24,6 +24,19 @@ class PublicPagesTest extends TestCase
         }
     }
 
+    public function test_homepage_lists_all_subjects_before_examinations(): void
+    {
+        $subjects = Subject::factory()->count(10)->create();
+
+        $response = $this->get(route('home'))->assertOk()->assertSee('Learn by subject');
+        foreach ($subjects as $subject) {
+            $response->assertSee($subject->name);
+        }
+
+        $content = $response->getContent();
+        $this->assertLessThan(strpos($content, 'Popular examinations'), strpos($content, 'Learn by subject'));
+    }
+
     public function test_formatted_question_markdown_renders_safely(): void
     {
         $this->view('components.mcq-question', ['question' => "**Important** question\n\n<script>alert('x')</script>"])
