@@ -95,7 +95,7 @@ class ExamAttemptTest extends TestCase
                 ->assertSee('Incorrect Answer!')
                 ->assertSee('Try Again.')
                 ->assertSeeHtml('bg-red-100')
-                ->assertSeeHtml('bg-green-100')
+                ->assertDontSeeHtml('bg-green-100')
                 ->assertDontSeeHtml('disabled');
 
             $this->assertSelectedOptionHasRedBackground($component->html());
@@ -103,6 +103,7 @@ class ExamAttemptTest extends TestCase
 
         $component->call('selectPracticeAnswer', $mcq->id, $correctOption->id)
             ->assertSee('Correct Answer!')
+            ->assertSeeHtml('bg-green-100')
             ->assertSeeHtml('disabled');
 
         $component->call('selectPracticeAnswer', $mcq->id, $wrongOptions->first()->id)
@@ -142,7 +143,7 @@ class ExamAttemptTest extends TestCase
                 ->assertSee('Incorrect Answer!')
                 ->assertSee('Try Again.')
                 ->assertSeeHtml('bg-red-100')
-                ->assertSeeHtml('bg-green-100')
+                ->assertDontSeeHtml('bg-green-100')
                 ->assertDontSeeHtml('disabled');
 
             $this->assertSelectedOptionHasRedBackground($component->html());
@@ -150,6 +151,7 @@ class ExamAttemptTest extends TestCase
 
         $component->call('choose', $question->id, $correctOption->id)
             ->assertSee('Correct Answer!')
+            ->assertSeeHtml('bg-green-100')
             ->assertSeeHtml('disabled');
 
         try {
