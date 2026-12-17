@@ -8,12 +8,33 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Mcq extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['question', 'explanation', 'subject_id', 'topic_id', 'difficulty', 'created_by', 'published'];
+    protected $fillable = ['question', 'slug', 'meta_title', 'meta_description', 'explanation', 'subject_id', 'topic_id', 'difficulty', 'created_by', 'published'];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Mcq $mcq): void {
+            if (blank($mcq->slug)) {
+                $mcq->slug = $mcq->uniqueSlug();
+            }
+
+            $plainQuestion = $mcq->plainQuestion();
+            if (blank($mcq->meta_title)) {
+                $mcq->meta_title = Str::limit($plainQuestion, 46).' | PAKMCQSBANK';
+            }
+
+            if (blank($mcq->meta_description)) {
+                $subjectName = $mcq->subject?->name;
+                $prefix = $subjectName ? 'Practice this '.$subjectName.' MCQ: ' : 'Practice this competitive exam MCQ: ';
+                $mcq->meta_description = Str::limit($prefix.$plainQuestion, 155);
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -76,5 +97,24 @@ class Mcq extends Model
             $query->where('question', 'like', '%'.$term.'%')
                 ->orWhereHas('options', fn (Builder $options): Builder => $options->where('text', 'like', '%'.$term.'%'));
         });
+    }
+
+    public function plainQuestion(): string
+    {
+        return trim(html_entity_decode(strip_tags(Str::markdown($this->question ?? '', ['html_input' => 'strip', 'allow_unsafe_links' => false])), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    private function uniqueSlug(): string
+    {
+        $base = Str::limit(Str::slug($this->plainQuestion()), 180, '');
+        $base = $base !== '' ? $base : 'question';
+        $slug = $base;
+        $suffix = 2;
+
+        while (static::query()->where('slug', $slug)->when($this->exists, fn (Builder $query) => $query->whereKeyNot($this->getKey()))->exists()) {
+            $slug = $base.'-'.$suffix++;
+        }
+
+        return $slug;
     }
 }

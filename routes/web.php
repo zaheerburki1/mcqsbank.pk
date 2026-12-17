@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\TaxonomyController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\McqPageController;
 use App\Livewire\PublicSite\DailyQuizPage;
 use App\Livewire\PublicSite\ExaminationIndex;
 use App\Livewire\PublicSite\ExaminationShow;
@@ -29,6 +30,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::livewire('/', HomePage::class)->name('home');
 Route::livewire('/mcqs', McqCatalog::class)->name('mcqs.index');
+Route::get('/mcqs/{mcq:slug}', [McqPageController::class, 'show'])->name('mcqs.show');
 Route::livewire('/subjects', SubjectIndex::class)->name('subjects.index');
 Route::livewire('/subjects/{subject:slug}', SubjectShow::class)->name('subjects.show');
 Route::livewire('/exams', ExaminationIndex::class)->name('exams.index');
@@ -126,11 +128,29 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 });
 
 Route::get('/sitemap.xml', function () {
-    $urls = collect([route('home'), route('mcqs.index'), route('subjects.index'), route('exams.index'), route('tests.index')])
-        ->merge(Subject::query()->orderBy('slug')->get()->map(fn ($subject): string => route('subjects.show', $subject->slug)))
-        ->merge(Examination::query()->orderBy('slug')->get()->map(fn ($exam): string => route('exams.show', $exam->slug)))
-        ->merge(PracticeTest::published()->orderBy('slug')->get()->map(fn ($test): string => route('tests.show', $test->slug)));
+    return response()->stream(function (): void {
+        echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+        $writeUrl = static function (string $url): void {
+            echo '<url><loc>'.htmlspecialchars($url, ENT_XML1 | ENT_QUOTES, 'UTF-8').'</loc></url>';
+        };
 
-    return response()->view('seo.sitemap', ['urls' => $urls])->header('Content-Type', 'application/xml');
+        foreach ([route('home'), route('mcqs.index'), route('subjects.index'), route('exams.index'), route('tests.index')] as $url) {
+            $writeUrl($url);
+        }
+        foreach (Subject::query()->orderBy('slug')->cursor(['slug']) as $subject) {
+            $writeUrl(route('subjects.show', $subject->slug));
+        }
+        foreach (Examination::query()->orderBy('slug')->cursor(['slug']) as $exam) {
+            $writeUrl(route('exams.show', $exam->slug));
+        }
+        foreach (PracticeTest::published()->orderBy('slug')->cursor(['slug']) as $test) {
+            $writeUrl(route('tests.show', $test->slug));
+        }
+        foreach (Mcq::published()->orderBy('id')->cursor(['slug']) as $mcq) {
+            $writeUrl(route('mcqs.show', $mcq->slug));
+        }
+
+        echo '</urlset>';
+    }, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
 })->name('sitemap');
 Route::get('/robots.txt', fn () => response("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /dashboard\nSitemap: ".route('sitemap')."\n", 200, ['Content-Type' => 'text/plain']))->name('robots');

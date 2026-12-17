@@ -145,6 +145,9 @@ class McqController extends Controller
         $data = $request->validate([
             'field_id' => ['required', 'exists:fields,id'],
             'question' => ['required', 'string', 'max:5000'],
+            'slug' => ['nullable', 'string', 'max:200', 'alpha_dash:ascii', Rule::unique('mcqs', 'slug')->ignore($request->route('mcq')?->id)],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:320'],
             'explanation' => ['nullable', 'string', 'max:10000'],
             'subject_id' => ['required', 'exists:subjects,id'],
             'topic_id' => ['required', 'exists:topics,id'],

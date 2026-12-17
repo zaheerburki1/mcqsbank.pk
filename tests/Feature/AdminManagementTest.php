@@ -42,6 +42,9 @@ class AdminManagementTest extends TestCase
         $this->assertCount(4, $mcq->options);
         $this->assertSame('Islamabad', $mcq->correctOption()->firstOrFail()->text);
         $this->assertTrue($mcq->published);
+        $this->assertSame('which-city-is-the-capital-of-pakistan', $mcq->slug);
+        $this->assertStringContainsString('PAKMCQSBANK', $mcq->meta_title);
+        $this->assertStringContainsString($subject->name, $mcq->meta_description);
     }
 
     public function test_admin_taxonomy_view_keeps_fields_subjects_and_units_separate(): void
@@ -130,5 +133,33 @@ class AdminManagementTest extends TestCase
 
         $response->assertRedirect(route('admin.mcqs.create'))->assertSessionHasErrors('question');
         $this->assertSame(1, Mcq::where('subject_id', $subject->id)->where('question', $existing->question)->count());
+    }
+
+    public function test_admin_can_edit_mcq_seo_metadata(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $mcq = Mcq::factory()->create(['question' => 'What does a database index do?']);
+        $subject = $mcq->subject;
+        $topic = Topic::factory()->create(['subject_id' => $subject->id]);
+
+        $this->actingAs($admin)->put(route('admin.mcqs.update', $mcq), [
+            'field_id' => $subject->field_id,
+            'subject_id' => $subject->id,
+            'topic_id' => $topic->id,
+            'question' => 'What does a database index do?',
+            'slug' => 'database-index-search-speed',
+            'meta_title' => 'How database indexes speed up searches',
+            'meta_description' => 'Learn how database indexes help retrieve matching records faster.',
+            'difficulty' => 'medium',
+            'options' => [['text' => 'A'], ['text' => 'B'], ['text' => 'C'], ['text' => 'D']],
+            'correct_index' => '1',
+        ])->assertRedirect(route('admin.mcqs.index'))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('mcqs', [
+            'id' => $mcq->id,
+            'slug' => 'database-index-search-speed',
+            'meta_title' => 'How database indexes speed up searches',
+            'meta_description' => 'Learn how database indexes help retrieve matching records faster.',
+        ]);
     }
 }

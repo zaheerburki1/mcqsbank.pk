@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="description" content="@yield('meta_description', $metaDescription ?? 'Practice Pakistan competitive exam MCQs, daily quizzes, and mock tests with PAKMCQSBANK.')">
+    <meta name="robots" content="@yield('meta_robots', 'index,follow')">
     <link rel="canonical" href="@yield('canonical_url', $canonicalUrl ?? url()->current())">
     @php
         $websiteSchema = [
@@ -19,7 +20,7 @@
             ],
         ];
     @endphp
-    <script type="application/ld+json">{{ Illuminate\Support\Js::encode($websiteSchema) }}</script>
+    <script type="application/ld+json">{!! Illuminate\Support\Js::encode($websiteSchema) !!}</script>
     <meta name="theme-color" content="#087f5b">
     <title>@yield('title', $title ?? 'PAKMCQSBANK — Competitive exam preparation')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
