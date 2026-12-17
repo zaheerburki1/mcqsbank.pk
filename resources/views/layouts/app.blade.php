@@ -40,6 +40,7 @@
                 </button>
 
                 <nav class="hidden items-center gap-6 text-sm font-semibold text-slate-600 sm:flex" aria-label="Main navigation">
+                    <a class="hover:text-brand-700" href="{{ route('home') }}">Home</a>
                     <a class="hover:text-brand-700" href="{{ route('mcqs.index') }}">MCQs</a>
                     <a class="hover:text-brand-700" href="{{ route('subjects.index') }}">Subjects</a>
                     <a class="hover:text-brand-700" href="{{ route('exams.index') }}">Exams</a>
@@ -67,6 +68,7 @@
             </div>
 
             <nav x-cloak x-show="menuOpen" x-transition class="container-page grid gap-1 border-t border-slate-100 py-3 text-sm font-semibold text-slate-700 sm:hidden" aria-label="Mobile navigation">
+                <a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('home') }}">Home</a>
                 <a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('mcqs.index') }}">MCQs</a>
                 <a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('subjects.index') }}">Subjects</a>
                 <a class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('exams.index') }}">Exams</a>

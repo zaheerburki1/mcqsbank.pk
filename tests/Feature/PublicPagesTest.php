@@ -17,6 +17,8 @@ class PublicPagesTest extends TestCase
 
     public function test_catalog_and_seo_routes_render_without_sample_data(): void
     {
+        $this->get(route('home'))->assertOk()->assertSee('Prepare smarter.');
+
         foreach (['/', '/mcqs', '/subjects', '/exams', '/tests', '/daily-quiz', '/robots.txt', '/sitemap.xml'] as $path) {
             $this->get($path)->assertOk();
         }
