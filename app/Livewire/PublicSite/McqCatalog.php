@@ -4,6 +4,7 @@ namespace App\Livewire\PublicSite;
 
 use App\Models\Examination;
 use App\Models\Mcq;
+use App\Models\McqOption;
 use App\Models\Subject;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -29,6 +30,38 @@ class McqCatalog extends Component
 
     #[Url]
     public string $difficulty = '';
+
+    /** @var array<int, bool> */
+    public array $answerVisibility = [];
+
+    /** @var array<int, bool> */
+    public array $explanationVisibility = [];
+
+    public function toggleAnswer(int $mcqId): void
+    {
+        Mcq::query()->published()->findOrFail($mcqId);
+
+        if ($this->answerVisibility[$mcqId] ?? false) {
+            unset($this->answerVisibility[$mcqId]);
+
+            return;
+        }
+
+        $this->answerVisibility[$mcqId] = true;
+    }
+
+    public function toggleExplanation(int $mcqId): void
+    {
+        Mcq::query()->published()->findOrFail($mcqId);
+
+        if ($this->explanationVisibility[$mcqId] ?? false) {
+            unset($this->explanationVisibility[$mcqId]);
+
+            return;
+        }
+
+        $this->explanationVisibility[$mcqId] = true;
+    }
 
     public function updated(string $property): void
     {
@@ -89,11 +122,17 @@ class McqCatalog extends Component
             ? auth()->user()->favoriteMcqs()->pluck('mcqs.id')->all()
             : [];
 
+        $mcqs = $query->latest()->paginate(12)->withQueryString();
+        $visibleAnswerIds = array_keys(array_filter($this->answerVisibility));
+        $visibleExplanationIds = array_keys(array_filter($this->explanationVisibility));
+
         return view('livewire.public.mcq-catalog', [
-            'mcqs' => $query->latest()->paginate(12)->withQueryString(),
+            'mcqs' => $mcqs,
             'subjects' => Subject::query()->orderBy('name')->get(['id', 'name']),
             'examinations' => Examination::query()->orderBy('name')->get(['id', 'name']),
             'favoriteIds' => $favoriteIds,
+            'correctOptions' => McqOption::query()->whereIn('mcq_id', $visibleAnswerIds)->where('is_correct', true)->get(['mcq_id', 'label', 'text'])->keyBy('mcq_id'),
+            'explanations' => Mcq::query()->published()->whereIn('id', $visibleExplanationIds)->pluck('explanation', 'id'),
         ]);
     }
 }

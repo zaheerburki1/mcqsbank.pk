@@ -22,6 +22,16 @@
                 <h2 class="mt-4 text-lg font-bold leading-7 text-ink-900">{{ $mcq->question }}</h2>
                 <div class="mt-4 grid gap-2 sm:grid-cols-2">@foreach($mcq->options as $option)<div class="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm text-slate-700"><strong class="mr-1 text-brand-700">{{ $option->label }}.</strong>{{ $option->text }}</div>@endforeach</div>
                 <div class="mt-4 flex flex-wrap gap-2">@foreach($mcq->tags as $tag)<span class="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">#{{ $tag->name }}</span>@endforeach</div>
+                <div class="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                    <button class="button-secondary !px-4 !py-2.5" type="button" wire:click="toggleAnswer({{ $mcq->id }})" aria-expanded="{{ ($answerVisibility[$mcq->id] ?? false) ? 'true' : 'false' }}">{{ ($answerVisibility[$mcq->id] ?? false) ? 'Hide Answer' : 'View Answer' }}</button>
+                    <button class="button-secondary !px-4 !py-2.5" type="button" wire:click="toggleExplanation({{ $mcq->id }})" aria-expanded="{{ ($explanationVisibility[$mcq->id] ?? false) ? 'true' : 'false' }}">{{ ($explanationVisibility[$mcq->id] ?? false) ? 'Hide Explanation' : 'Explanation' }}</button>
+                </div>
+                @if($answerVisibility[$mcq->id] ?? false)
+                    <div class="mt-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900" role="status"><strong>Correct answer:</strong> {{ $correctOptions->get($mcq->id)?->label }}. {{ $correctOptions->get($mcq->id)?->text }}</div>
+                @endif
+                @if($explanationVisibility[$mcq->id] ?? false)
+                    <div class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Explanation:</strong> {{ $explanations->get($mcq->id) ?: 'No explanation has been added for this question yet.' }}</div>
+                @endif
             </article>
         @empty
             <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center"><h2 class="text-lg font-bold text-ink-900">No questions match those filters</h2><p class="mt-2 text-sm text-slate-500">Try another keyword or clear one of the filters.</p><button class="button-secondary mt-5" type="button" wire:click="clearFilters">Clear filters</button></div>

@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Actions\Tests\SaveTestAnswer;
 use App\Actions\Tests\StartTestAttempt;
 use App\Actions\Tests\SubmitTestAttempt;
+use App\Livewire\PublicSite\McqCatalog;
 use App\Models\Mcq;
 use App\Models\PracticeTest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -58,5 +60,24 @@ class ExamAttemptTest extends TestCase
         $response = $this->get(route('mcqs.index'));
 
         $response->assertOk()->assertSee($mcq->question)->assertDontSee('is_correct_snapshot')->assertDontSee('correct_option');
+    }
+
+    public function test_answer_and_explanation_buttons_toggle_content_independently(): void
+    {
+        $mcq = Mcq::factory()->create(['explanation' => 'A saved explanation for this item.']);
+
+        Livewire::test(McqCatalog::class)
+            ->assertSee('View Answer')
+            ->assertSee('Explanation')
+            ->assertDontSee('Correct answer:')
+            ->assertDontSee('A saved explanation for this item.')
+            ->call('toggleAnswer', $mcq->id)
+            ->assertSee('Correct answer:')
+            ->call('toggleAnswer', $mcq->id)
+            ->assertDontSee('Correct answer:')
+            ->call('toggleExplanation', $mcq->id)
+            ->assertSee('A saved explanation for this item.')
+            ->call('toggleExplanation', $mcq->id)
+            ->assertDontSee('A saved explanation for this item.');
     }
 }
