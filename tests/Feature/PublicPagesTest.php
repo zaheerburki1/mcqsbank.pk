@@ -15,4 +15,11 @@ class PublicPagesTest extends TestCase
             $this->get($path)->assertOk();
         }
     }
+
+    public function test_formatted_question_markdown_renders_safely(): void
+    {
+        $this->view('components.mcq-question', ['question' => "**Important** question\n\n<script>alert('x')</script>"])
+            ->assertSee('<strong>Important</strong>', false)
+            ->assertDontSee('<script>', false);
+    }
 }

@@ -36,4 +36,8 @@
     .data-table th, .data-table td { @apply px-4 py-3.5 align-top; }
     .data-table tbody { @apply divide-y divide-slate-100; }
     .badge { @apply inline-flex items-center rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700; }
+    .mcq-rich-text p { margin-block: 0.4rem; }
+    .mcq-rich-text ul { list-style: disc; margin-block: 0.5rem; padding-left: 1.5rem; }
+    .mcq-rich-text ol { list-style: decimal; margin-block: 0.5rem; padding-left: 1.5rem; }
+    .mcq-rich-text code { @apply rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.9em]; }
 }

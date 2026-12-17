@@ -12,12 +12,12 @@ class McqsExport implements FromCollection, WithHeadings, WithMapping
 {
     public function collection(): Enumerable
     {
-        return Mcq::query()->with(['subject', 'topic', 'options', 'examinations'])->orderBy('id')->get();
+        return Mcq::query()->with(['subject.field', 'topic', 'options', 'examinations'])->orderBy('id')->get();
     }
 
     public function headings(): array
     {
-        return ['question', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option', 'explanation', 'subject', 'unit', 'examinations', 'difficulty', 'published'];
+        return ['field', 'subject', 'unit', 'question', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option', 'explanation', 'examinations', 'difficulty', 'published'];
     }
 
     public function map($mcq): array
@@ -25,6 +25,9 @@ class McqsExport implements FromCollection, WithHeadings, WithMapping
         $options = $mcq->options->keyBy('label');
 
         return [
+            $mcq->subject?->field?->name,
+            $mcq->subject?->name,
+            $mcq->topic?->name,
             $mcq->question,
             $options->get('A')?->text,
             $options->get('B')?->text,
@@ -32,8 +35,6 @@ class McqsExport implements FromCollection, WithHeadings, WithMapping
             $options->get('D')?->text,
             $options->firstWhere('is_correct', true)?->label,
             $mcq->explanation,
-            $mcq->subject?->name,
-            $mcq->topic?->name,
             $mcq->examinations->pluck('name')->implode('|'),
             $mcq->difficulty,
             $mcq->published ? 1 : 0,

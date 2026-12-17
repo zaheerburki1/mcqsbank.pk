@@ -6,6 +6,7 @@ use App\Models\Field;
 use App\Models\Mcq;
 use App\Models\QuestionImport;
 use App\Models\Subject;
+use App\Models\Topic;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -19,9 +20,12 @@ class AdminManagementTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $subject = Subject::factory()->create();
+        $topic = Topic::factory()->create(['subject_id' => $subject->id]);
         $payload = [
             'question' => 'Which city is the capital of Pakistan?',
+            'field_id' => $subject->field_id,
             'subject_id' => $subject->id,
+            'topic_id' => $topic->id,
             'difficulty' => 'easy',
             'correct_index' => '1',
             'options' => [
@@ -65,8 +69,9 @@ class AdminManagementTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $subject = Subject::factory()->create(['name' => 'Pakistan Studies']);
-        $contents = implode(',', ['question', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option', 'explanation', 'subject', 'difficulty', 'published'])."\n".
-            implode(',', ['What is the capital?', 'Karachi', 'Islamabad', 'Lahore', 'Peshawar', 'B', 'Capital of Pakistan', 'Pakistan Studies', 'easy', '1']);
+        $topic = Topic::factory()->create(['subject_id' => $subject->id, 'name' => 'Geography']);
+        $contents = implode(',', ['field', 'subject', 'unit', 'question', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option', 'explanation', 'difficulty', 'published'])."\n".
+            implode(',', [$subject->field->name, 'Pakistan Studies', 'Geography', 'What is the capital?', 'Karachi', 'Islamabad', 'Lahore', 'Peshawar', 'B', 'Capital of Pakistan', 'easy', '1']);
 
         $response = $this->actingAs($admin)->post(route('admin.mcqs.import'), [
             'file' => UploadedFile::fake()->createWithContent('questions.csv', $contents),
@@ -75,7 +80,9 @@ class AdminManagementTest extends TestCase
         $response->assertRedirect();
         $this->assertDatabaseHas('mcqs', ['question' => 'What is the capital?', 'subject_id' => $subject->id, 'published' => 1]);
         $this->assertDatabaseHas('question_imports', ['status' => 'completed', 'imported_rows' => 1, 'failed_rows' => 0]);
-        $this->assertSame('Islamabad', Mcq::where('question', 'What is the capital?')->firstOrFail()->correctOption()->firstOrFail()->text);
+        $imported = Mcq::where('question', 'What is the capital?')->firstOrFail();
+        $this->assertSame($topic->id, $imported->topic_id);
+        $this->assertSame('Islamabad', $imported->correctOption()->firstOrFail()->text);
         $this->assertSame(1, QuestionImport::query()->count());
     }
 
@@ -84,5 +91,44 @@ class AdminManagementTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->get(route('admin.tests.create'))->assertOk();
         $this->get(route('admin.mcqs.export'))->assertOk()->assertHeader('content-disposition');
+    }
+
+    public function test_admin_mcq_form_includes_field_selection_preview_and_import_template(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get(route('admin.mcqs.create'))
+            ->assertOk()
+            ->assertSee('Field')
+            ->assertSee('Subject')
+            ->assertSee('Unit / Chapter')
+            ->assertSee('Live preview')
+            ->assertSee('Save & Add Another');
+
+        $this->get(route('admin.mcqs.template'))
+            ->assertOk()
+            ->assertHeader('content-disposition')
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    }
+
+    public function test_admin_cannot_create_an_exact_duplicate_question_in_same_subject(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $subject = Subject::factory()->create();
+        $topic = Topic::factory()->create(['subject_id' => $subject->id]);
+        $existing = Mcq::factory()->create(['subject_id' => $subject->id, 'topic_id' => $topic->id, 'question' => 'Duplicate question?']);
+
+        $response = $this->actingAs($admin)->from(route('admin.mcqs.create'))->post(route('admin.mcqs.store'), [
+            'field_id' => $subject->field_id,
+            'subject_id' => $subject->id,
+            'topic_id' => $topic->id,
+            'question' => '  duplicate question?  ',
+            'options' => [['text' => 'A'], ['text' => 'B'], ['text' => 'C'], ['text' => 'D']],
+            'correct_index' => '0',
+            'difficulty' => 'medium',
+        ]);
+
+        $response->assertRedirect(route('admin.mcqs.create'))->assertSessionHasErrors('question');
+        $this->assertSame(1, Mcq::where('subject_id', $subject->id)->where('question', $existing->question)->count());
     }
 }

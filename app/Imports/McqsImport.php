@@ -3,6 +3,7 @@
 namespace App\Imports;
 
 use App\Models\Examination;
+use App\Models\Field;
 use App\Models\Mcq;
 use App\Models\QuestionImport;
 use App\Models\Subject;
@@ -37,6 +38,7 @@ class McqsImport implements ToCollection, WithHeadingRow
                 'option_d' => ['required', 'string', 'max:1000'],
                 'correct_option' => ['required', 'in:A,B,C,D'],
                 'subject' => ['required', 'string'],
+                'field' => ['nullable', 'string'],
                 'difficulty' => ['nullable', 'in:easy,medium,hard'],
                 'published' => ['nullable', 'in:0,1'],
             ]);
@@ -48,12 +50,21 @@ class McqsImport implements ToCollection, WithHeadingRow
             }
 
             $subject = Subject::query()->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['subject']))])->first();
+            $field = ! empty($data['field'])
+                ? Field::query()->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['field']))])->first()
+                : null;
             $topic = ! empty($data['unit']) && $subject
                 ? Topic::query()->where('subject_id', $subject->id)->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['unit']))])->first()
                 : null;
 
-            if (! $subject || (! empty($data['unit']) && ! $topic)) {
-                $this->errors[] = 'Row '.($index + 2).': Subject or unit/chapter was not found.';
+            if (! $subject || (! empty($data['field']) && (! $field || $subject->field_id !== $field->id)) || (! empty($data['unit']) && ! $topic)) {
+                $this->errors[] = 'Row '.($index + 2).': Field, subject, or unit/chapter was not found or does not match.';
+
+                continue;
+            }
+
+            if (Mcq::query()->where('subject_id', $subject->id)->whereRaw('LOWER(TRIM(question)) = ?', [mb_strtolower(trim($data['question']))])->exists()) {
+                $this->errors[] = 'Row '.($index + 2).': This question already exists in the selected subject.';
 
                 continue;
             }

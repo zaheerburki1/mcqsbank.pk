@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class McqTransferController extends Controller
 {
@@ -19,6 +20,16 @@ class McqTransferController extends Controller
         $writer = $format === 'csv' ? \Maatwebsite\Excel\Excel::CSV : \Maatwebsite\Excel\Excel::XLSX;
 
         return Excel::download(new McqsExport, 'pakmcqsbank-questions.'.$format, $writer);
+    }
+
+    public function template(): StreamedResponse
+    {
+        return response()->streamDownload(function (): void {
+            $stream = fopen('php://output', 'w');
+            fputcsv($stream, ['field', 'subject', 'unit', 'question', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option', 'explanation', 'examinations', 'difficulty', 'published'], ',', '"', '');
+            fputcsv($stream, ['Computer Science', 'Database', 'Normalization', 'Which normal form removes partial dependencies?', '1NF', '2NF', '3NF', 'BCNF', 'B', 'Second normal form removes partial dependencies.', 'FPSC|PPSC', 'medium', '1'], ',', '"', '');
+            fclose($stream);
+        }, 'mcqs-import-template.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function import(Request $request): RedirectResponse

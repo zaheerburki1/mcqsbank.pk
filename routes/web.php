@@ -114,6 +114,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/taxonomy-data/{type}/{parent}', [TaxonomyController::class, 'options'])->where('type', 'subjects|units')->name('taxonomy.options');
         Route::post('/mcqs/import', [McqTransferController::class, 'import'])->name('mcqs.import');
         Route::get('/mcqs/export', [McqTransferController::class, 'export'])->name('mcqs.export');
+        Route::get('/mcqs/import-template', [McqTransferController::class, 'template'])->name('mcqs.template');
+        Route::post('/mcqs/taxonomy/fields', [AdminMcqController::class, 'storeField'])->name('mcqs.taxonomy.fields');
+        Route::post('/mcqs/taxonomy/subjects', [AdminMcqController::class, 'storeSubject'])->name('mcqs.taxonomy.subjects');
+        Route::post('/mcqs/taxonomy/units', [AdminMcqController::class, 'storeTopic'])->name('mcqs.taxonomy.units');
         Route::resource('mcqs', AdminMcqController::class)->except(['show']);
         Route::resource('tests', PracticeTestController::class)->except(['show'])->names('tests');
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
