@@ -1,4 +1,4 @@
-<x-slot:title>{{ $subject->meta_title ?: $subject->name.' Units and Chapters | PAKMCQSBANK' }}</x-slot>
+<x-slot:title>{{ $subject->meta_title ?: $subject->name.' Units | PAKMCQSBANK' }}</x-slot>
 <x-slot:metaDescription>{{ $subject->meta_description ?: ($subject->description ?: 'Browse '.$subject->name.' units, then practice related competitive exam MCQs.') }}</x-slot>
 <x-slot:canonicalUrl>{{ route('subjects.show', $subject->slug) }}</x-slot>
 <section class="container-page py-10 sm:py-14">

@@ -104,7 +104,7 @@ class AdminManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Field')
             ->assertSee('Subject')
-            ->assertSee('Unit / Chapter')
+            ->assertSee('Unit')
             ->assertSee('Live preview')
             ->assertSee('Save & Add Another');
 

@@ -26,7 +26,7 @@
         <div>
             <div class="eyebrow">Admin panel</div>
             <h1 class="page-title">Classifications</h1>
-            <p class="muted">Manage Fields, Subjects, and Units / Chapters separately.</p>
+            <p class="muted">Manage Fields, Subjects, and Units separately.</p>
         </div>
         <a class="button light" href="{{ route('admin.mcqs.index') }}">Back to MCQs</a>
     </div>
@@ -85,7 +85,7 @@
                                             <button class="button">Save changes</button>
                                         </form>
                                     </details>
-                                    <form method="post" action="{{ route('admin.taxonomy.destroy', ['fields', $field->id]) }}" onsubmit="return confirm('Delete this field and its subjects and units / chapters?')">
+                                    <form method="post" action="{{ route('admin.taxonomy.destroy', ['fields', $field->id]) }}" onsubmit="return confirm('Delete this field and its subjects and units?')">
                                         @csrf
                                         @method('DELETE')
                                         <button class="button danger">Delete</button>
@@ -130,7 +130,7 @@
         <div class="table-wrap">
             <table class="table">
                 <thead>
-                    <tr><th>Subject</th><th>Field</th><th>Units / Chapters</th><th>Description</th><th>Actions</th></tr>
+                    <tr><th>Subject</th><th>Field</th><th>Units</th><th>Description</th><th>Actions</th></tr>
                 </thead>
                 <tbody>
                     @forelse($subjects as $subject)
@@ -165,7 +165,7 @@
                                             <button class="button">Save changes</button>
                                         </form>
                                     </details>
-                                    <form method="post" action="{{ route('admin.taxonomy.destroy', ['subjects', $subject->id]) }}" onsubmit="return confirm('Delete this subject and its units / chapters?')">
+                                    <form method="post" action="{{ route('admin.taxonomy.destroy', ['subjects', $subject->id]) }}" onsubmit="return confirm('Delete this subject and its units?')">
                                         @csrf
                                         @method('DELETE')
                                         <button class="button danger">Delete</button>
@@ -182,8 +182,8 @@
     </section>
 
     <section class="panel taxonomy-section">
-        <h2>Units / Chapters</h2>
-        <p class="muted">Each unit or chapter belongs to a subject.</p>
+        <h2>Units</h2>
+        <p class="muted">Each unit belongs to a subject.</p>
 
         <form class="taxonomy-create" method="post" action="{{ route('admin.taxonomy.store', 'units') }}">
             @csrf
@@ -197,20 +197,20 @@
                 </select>
             </div>
             <div class="field">
-                <label for="unit-name">Unit / Chapter name</label>
+                <label for="unit-name">Unit name</label>
                 <input id="unit-name" name="name" value="{{ old('name') }}" required maxlength="120" placeholder="Normalization">
             </div>
             <div class="field">
                 <label for="unit-description">Description (optional)</label>
                 <input id="unit-description" name="description" value="{{ old('description') }}" maxlength="2000">
             </div>
-            <button class="button">Add unit / chapter</button>
+            <button class="button">Add unit</button>
         </form>
 
         <div class="table-wrap">
             <table class="table">
                 <thead>
-                    <tr><th>Unit / Chapter</th><th>Field</th><th>Subject</th><th>Description</th><th>Actions</th></tr>
+                    <tr><th>Unit</th><th>Field</th><th>Subject</th><th>Description</th><th>Actions</th></tr>
                 </thead>
                 <tbody>
                     @forelse($units as $unit)
@@ -235,7 +235,7 @@
                                                 </select>
                                             </div>
                                             <div class="field">
-                                                <label for="unit-name-{{ $unit->id }}">Unit / Chapter name</label>
+                                                <label for="unit-name-{{ $unit->id }}">Unit name</label>
                                                 <input id="unit-name-{{ $unit->id }}" name="name" value="{{ $unit->name }}" required maxlength="120">
                                             </div>
                                             <div class="field">
@@ -245,7 +245,7 @@
                                             <button class="button">Save changes</button>
                                         </form>
                                     </details>
-                                    <form method="post" action="{{ route('admin.taxonomy.destroy', ['units', $unit->id]) }}" onsubmit="return confirm('Delete this unit / chapter?')">
+                                    <form method="post" action="{{ route('admin.taxonomy.destroy', ['units', $unit->id]) }}" onsubmit="return confirm('Delete this unit?')">
                                         @csrf
                                         @method('DELETE')
                                         <button class="button danger">Delete</button>
@@ -254,7 +254,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="empty">Add a subject first, then create units or chapters here.</td></tr>
+                        <tr><td colspan="5" class="empty">Add a subject first, then create units here.</td></tr>
                     @endforelse
                 </tbody>
             </table>

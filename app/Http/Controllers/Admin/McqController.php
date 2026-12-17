@@ -119,11 +119,11 @@ class McqController extends Controller
         $subject = Subject::query()->whereKey($data['subject_id'])->where('field_id', $data['field_id'])->firstOrFail();
         $slug = Str::slug($data['name']);
         if ($subject->topics()->where('slug', $slug)->exists()) {
-            throw ValidationException::withMessages(['name' => 'A unit or chapter with this name already exists for the selected subject.']);
+            throw ValidationException::withMessages(['name' => 'A unit with this name already exists for the selected subject.']);
         }
         $topic = $subject->topics()->create(['name' => trim($data['name']), 'slug' => $slug]);
 
-        return redirect()->route('admin.mcqs.create', ['field_id' => $data['field_id'], 'subject_id' => $subject->id, 'topic_id' => $topic->id])->with('status', 'Unit / Chapter created. Continue adding the MCQ.');
+        return redirect()->route('admin.mcqs.create', ['field_id' => $data['field_id'], 'subject_id' => $subject->id, 'topic_id' => $topic->id])->with('status', 'Unit created. Continue adding the MCQ.');
     }
 
     private function form(Mcq $mcq, Request $request): View
@@ -165,7 +165,7 @@ class McqController extends Controller
         }
 
         if (! Topic::whereKey($data['topic_id'])->where('subject_id', $data['subject_id'])->exists()) {
-            throw ValidationException::withMessages(['topic_id' => 'Choose a unit/chapter from the selected subject.']);
+            throw ValidationException::withMessages(['topic_id' => 'Choose a unit from the selected subject.']);
         }
 
         $duplicateQuery = Mcq::query()

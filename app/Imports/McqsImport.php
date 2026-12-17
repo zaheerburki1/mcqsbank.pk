@@ -58,7 +58,7 @@ class McqsImport implements ToCollection, WithHeadingRow
                 : null;
 
             if (! $subject || (! empty($data['field']) && (! $field || $subject->field_id !== $field->id)) || (! empty($data['unit']) && ! $topic)) {
-                $this->errors[] = 'Row '.($index + 2).': Field, subject, or unit/chapter was not found or does not match.';
+                $this->errors[] = 'Row '.($index + 2).': Field, subject, or unit was not found or does not match.';
 
                 continue;
             }

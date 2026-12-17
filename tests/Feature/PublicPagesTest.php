@@ -81,7 +81,7 @@ class PublicPagesTest extends TestCase
         $this->get(route('fields.show', $field->slug))
             ->assertOk()
             ->assertSee('Database')
-            ->assertSee('1 unit / chapter')
+            ->assertSee('1 unit')
             ->assertDontSee('Normalization');
 
         $this->get(route('subjects.show', $subject->slug))

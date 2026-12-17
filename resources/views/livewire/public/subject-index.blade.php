@@ -1,4 +1,4 @@
-<x-slot:metaDescription>Browse Fields and choose an area of study to find its subjects, units, chapters, and competitive exam MCQs.</x-slot>
+<x-slot:metaDescription>Browse Fields and choose an area of study to find its subjects, units, and competitive exam MCQs.</x-slot>
 <x-slot:canonicalUrl>{{ route('subjects.index') }}</x-slot>
 <section class="container-page py-10 sm:py-14">
     <nav class="mb-5 text-sm text-slate-500" aria-label="Breadcrumb"><a class="font-semibold text-brand-700 hover:underline" href="{{ route('home') }}">Home</a><span class="mx-2">/</span><span>Subjects</span></nav>
