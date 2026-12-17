@@ -116,9 +116,10 @@ class ExamAttemptTest extends TestCase
             ->call('selectPracticeAnswer', $mcq->id, $wrongOption->id)
             ->assertSee('Incorrect Answer!');
 
-        Livewire::test(McqCatalog::class)
+        $this->get(route('mcqs.index'))
+            ->assertOk()
             ->assertDontSee('Incorrect Answer!')
-            ->assertDontSeeHtml('disabled');
+            ->assertDontSee('aria-pressed="true"');
     }
 
     public function test_test_mode_allows_wrong_retries_and_locks_after_correct_answer(): void
@@ -174,9 +175,10 @@ class ExamAttemptTest extends TestCase
 
         $this->assertDatabaseHas('attempt_answers', ['attempt_question_id' => $question->id]);
 
-        Livewire::actingAs($student)->test(TestAttemptPage::class, ['practiceTest' => $test])
+        $this->actingAs($student)->get(route('tests.attempt', $test->slug))
+            ->assertOk()
             ->assertDontSee('Incorrect Answer!')
-            ->assertDontSeeHtml('disabled');
+            ->assertDontSee('aria-pressed="true"');
 
         $this->assertDatabaseMissing('attempt_answers', ['attempt_question_id' => $question->id]);
     }
